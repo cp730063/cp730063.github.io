@@ -894,6 +894,12 @@ my (%KEY_ESPN_ID, %KEY_SLE_ID);   # key -> a representative platform id (for hea
 my $epw = ($PW_FILE && -e "$ROOT/$PW_FILE") ? (jload("$ROOT/$PW_FILE") || {}) : {};
 my $epw_players = $epw->{players} || {};
 my $epw_seasons = $epw->{seasons} || {};
+# ESPN lists next week's lineups before anyone has scored: drop all-zero weeks
+for my $weeks (values %$epw_seasons) {
+  for my $w (keys %$weeks) {
+    delete $weeks->{$w} unless grep { $_->[0] != 0 } values %{ $weeks->{$w} };
+  }
+}
 for my $pid (sort keys %$epw_players) {
   my ($nm, $pos) = @{$epw_players->{$pid}};
   $pos = uc($pos // '');
