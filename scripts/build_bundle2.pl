@@ -330,7 +330,12 @@ for my $y (@ESPN_Y) {
   # so also require the season's scoring to have actually started — a played or
   # finished season has latestScoringPeriod well past 1 (roto: ~180+).
   my $seasonUnderway = ( ($d->{status} || {})->{latestScoringPeriod} || 0 ) > 1;
-  my $standingsOnly = !$espnPlayed && $seasonUnderway
+  # guillotine leagues also get provisional ranks mid-season: no placements
+  # until ESPN has moved past the last scoring period.
+  my $inProgress = $seasonUnderway
+    && uc( ($st->{scoringSettings} || {})->{scoringType} // '' ) eq 'WEEKLY_ALL_PLAY_POINTS'
+    && $d->{status}{latestScoringPeriod} <= ($d->{status}{finalScoringPeriod} || 0);
+  my $standingsOnly = !$espnPlayed && $seasonUnderway && !$inProgress
     && grep { ($_->{rankCalculatedFinal} || $_->{rankFinal}) } @{ $d->{teams} || [] };
   my $counts = $espnPlayed || $standingsOnly;   # season is real (played or roto), vs. not-yet-played
 
@@ -355,6 +360,9 @@ for my $y (@ESPN_Y) {
   if ($espnPlayed) {
     for my $g (@games) {
       next unless $g->{type} eq 'reg';
+      # once any game in the season has real points, every future fixture still
+      # shows up here at 0-0 — skip those or they all get tallied as ties.
+      next unless ($g->{ap}||0) > 0 || ($g->{bp}||0) > 0;
       for my $side ([$g->{a},$g->{ap},$g->{bp}], [$g->{b},$g->{bp},$g->{ap}]) {
         my ($pid,$pf,$pa) = @$side; my $e = $entry{$pid} or next;
         $e->{pf}+=$pf; $e->{pa}+=$pa;
@@ -446,7 +454,7 @@ for my $y (@ESPN_Y) {
   push @seasons, {
     year=>$y, platform=>'espn', teams=>scalar(keys %entry),
     regWeeks=>$regWeeks, playoffTeams=>$poTeams, hasDivisions=>($hasDivs?\1:\0),
-    played=>($counts ? 1 : 0), hasOptimal=>0,
+    played=>($counts ? 1 : 0), hasOptimal=>0, ($inProgress ? (inProgress=>\1) : ()),
     scoring=>($SPORT eq 'nfl' ? 'points' : $isRoto ? 'roto' : 'cats'),
     entries=>[ map { $entry{$_} } sort { $entry{$a}{personId} cmp $entry{$b}{personId} } keys %entry ],
     games=>($espnPlayed ? \@games : []),

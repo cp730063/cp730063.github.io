@@ -945,11 +945,6 @@
   </header>
   <main class="wrap">
   <div class="panel" id="p-overview">
-    <section id="elimFeatSec" hidden style="margin-bottom:32px">
-      <div class="h-kicker" id="elimFeatKicker">This week</div>
-      <h2 class="sec" style="font-size:20px" id="elimFeatHeading">Chopped!</h2>
-      <div class="elim-wrap"><div id="elimFeatStage"></div><p class="elim-caption" id="elimFeatCaption"></p></div>
-    </section>
     <div class="ov-top">
       <div class="ov-champ" id="ovChamp"></div>
       <div class="ov-note" id="ovNote"></div>
@@ -1757,6 +1752,7 @@
     var cur = tabs.querySelector('button[data-p="'+p+'"]');
     document.getElementById('topbarTitle').textContent = cur ? cur.textContent : '';
     if (p === 'research' && FM._drawArticles) FM._drawArticles();
+    if (p === 'eliminator' && DATA) sec_eliminator();   // replay from the start on open
     if (window.__syncStickyHeaders){ window.__syncStickyHeaders(); setTimeout(window.__syncStickyHeaders, 150); }
   }
   function applyTabAvailability(){
@@ -1839,20 +1835,6 @@
     var manualYears = seasons.filter(function(s){return s.manual;}).map(function(s){return s.year;});
     var lg = DATA.league || {};
 
-    /* ---- guillotine: this week's elimination race, top of the homepage ---- */
-    elimClearTimers();
-    var elimList = lg.eliminator || [];
-    var featSec = document.getElementById('elimFeatSec');
-    if (lg.type === 'guillotine' && elimList.length){
-      featSec.hidden = false;
-      var latest = elimList[elimList.length - 1];
-      document.getElementById('elimFeatKicker').textContent = latest.label || ('Week ' + latest.week);
-      document.getElementById('elimFeatCaption').innerHTML = elimCaptionHtml(latest);
-      mountEliminatorScene(document.getElementById('elimFeatStage'), latest);
-    } else {
-      featSec.hidden = true;
-    }
-
     /* ---- reigning-champion callout ---- */
     var champSeason = played.slice().reverse().filter(function(s){ return s.champion; })[0];
     var ovC = document.getElementById('ovChamp');
@@ -1874,7 +1856,7 @@
 
     /* ---- context note ---- */
     document.getElementById('ovNote').innerHTML = (!played.length
-      ? '<b>' + yLast + ' is this league’s first season</b> and it hasn’t started yet — the draft board and rosters are here now; standings, records and head-to-head fill in once games are played. '
+      ? '<b>' + yLast + ' is this league’s first season</b> and it ' + (seasons.some(function(s){ return s.inProgress; }) ? 'is still being played' : 'hasn’t started yet') + ' — the draft board and rosters are here now; standings, records and head-to-head fill in once games are played. '
       : '<b>' + played.length + ' seasons</b> loaded (' + yFirst + '–' + yLast + '). ') +
       (manualYears.length
         ? manualYears.length + ' early season' + (manualYears.length>1?'s':'') + ' (' + manualYears[0] + '–' + manualYears[manualYears.length-1] + ') are hand-entered standings — no game data, so records and head-to-head cover the API era only. '
@@ -1895,7 +1877,7 @@
       : (DATA.people||[]).length;
     var pastManagers = (DATA.people||[]).length - activeManagers;
     var tiles = [
-      ['Seasons', played.length, played.length ? yFirst+'–'+yLast : yLast+' — not started'],
+      ['Seasons', played.length, played.length ? yFirst+'–'+yLast : yLast+(seasons.some(function(s){ return s.inProgress; }) ? ' — in progress' : ' — not started')],
       ['Managers', activeManagers, pastManagers ? pastManagers+' more have played' : 'in the league now'],
       [isCats ? 'Matchups played' : 'Games played', games, 'all weeks, all seasons'],
       [isCats ? 'Category wins' : 'Points scored', Math.round(pts), 'every team, every week']
@@ -1955,7 +1937,7 @@
       seasons.map(function(s){
         var yr = s.year + (seasonScoreless(s) ? ' <span class="mn" style="color:var(--ink-faint)">roto</span>' : '');
         if (!s.played) return '<tr><td class="team-cell"><span class="tn">'+s.year+'</span><span class="mn">'+esc(s.platform)+'</span></td>'+
-          '<td colspan="4" style="text-align:left;color:var(--ink-faint)">Upcoming — no games played</td></tr>';
+          '<td colspan="4" style="text-align:left;color:var(--ink-faint)">'+(s.inProgress?'In progress — no champion yet':'Upcoming — no games played')+'</td></tr>';
         var ch = s.champion?P[s.champion]:null, ru = s.runnerUp?P[s.runnerUp]:null;
         var ents = (s.entries||[]).slice();
         var roto = seasonScoreless(s);
@@ -2061,7 +2043,7 @@
           ? y+' — roto season. Final category standings; no weekly matchups.'
           : s.played
             ? y+' regular season — '+s.platform+', '+s.teams+' teams, '+s.regWeeks+' weeks. Click a column to sort.'
-            : y+' hasn’t started.';
+            : y+(s.inProgress ? ' is still in progress.' : ' hasn’t started.');
       var showOpt = s.hasOptimal && s.played;
       document.getElementById('optNote').textContent = showOpt
         ? 'Optimal is the best possible lineup score; Bench is the gap to it (Sleeper only).' : '';
@@ -2553,6 +2535,7 @@
         (s.entries||[]).forEach(function(e){ divOf[e.personId] = e.division; });
         (s.games||[]).forEach(function(g){
           if (g.type !== 'reg') return;
+          if (!gamePlayed(g.ap, g.bp)) return;
           var da = divOf[g.a], db = divOf[g.b];
           if (!da || !db) return;
           [[g.a, g.ap, g.bp, da, db], [g.b, g.bp, g.ap, db, da]].forEach(function(x){
@@ -2966,6 +2949,7 @@
     var rec = {};
     played.forEach(function(s){
       regGames(s).forEach(function(g){
+        if (!gamePlayed(g.ap, g.bp)) return;
         function add(x,y,pf,pa){ var k=x+'|'+y; var e=rec[k]=rec[k]||{w:0,l:0,t:0}; if(pf>pa)e.w++;else if(pf<pa)e.l++;else e.t++; }
         add(g.a,g.b,g.ap,g.bp); add(g.b,g.a,g.bp,g.ap);
       });
@@ -4150,6 +4134,7 @@
   }
 
   function sec_eliminator(){
+    elimClearTimers();
     var host = document.getElementById('elimHistList');
     if (!host) return;
     var lg = DATA.league || {};

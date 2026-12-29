@@ -48,10 +48,10 @@
          "hasPlayers" : true,
          "hasTrades" : false,
          "label" : "A Football Guy League",
-         "lastSeason" : 2025,
+         "lastSeason" : 2026,
          "primary" : 0,
          "scoring" : "points",
-         "seasons" : 8,
+         "seasons" : 9,
          "slug" : "afgl",
          "sport" : "nfl",
          "type" : "keeper"
