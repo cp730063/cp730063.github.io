@@ -186,8 +186,10 @@ sub do_redraft {
 
   my %teamsOut;
   for my $t (@{ $lg->{teams} || [] }) {
-    my $g = uc(($t->{owners} || [])->[0] // '');
-    my $pid = $g2id{$g} or next;
+    my @ids = grep { defined } map { $g2id{uc $_} } @{ $t->{owners} || [] };
+    my %gone = map { ($_->{id} => 1) } grep { $_->{leftAfter} && $curYear > $_->{leftAfter} } @{ $cfg->{people} || [] };
+    my ($pid) = ((grep { !$gone{$_} } @ids), @ids);
+    next unless $pid;
     my @players;
     for my $ent (@{ $t->{roster}{entries} || [] }) {
       my $pl = $ent->{playerPoolEntry}{player} || $ent->{player} || {};

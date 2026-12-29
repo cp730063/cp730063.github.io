@@ -32,11 +32,14 @@ my $REGCHAMP_FIX = $CFG->{regSeasonChampByYear} || {};  # {year => personId} —
 # ---------------------------------------------------------------------------
 my @PEOPLE = @{ $CFG->{people} || [] };
 my %ESPN_TO_ID;            # ESPN member GUID (upper) -> canonical id
+my %LEFT_AFTER;            # person id -> last season they actually managed
 my %SLEEPER_NAME_TO_ID;    # lowercase Sleeper display_name -> canonical id
 my %OVERLAY_NAME_TO_ID;    # exact person name -> canonical id (for the manual overlay)
 for my $p (@PEOPLE) {
   $ESPN_TO_ID{uc $p->{espn}} = $p->{id} if $p->{espn};
   $ESPN_TO_ID{uc $_} = $p->{id} for @{ $p->{espnAlt} || [] };
+  # ESPN can leave a former manager listed beside their replacement
+  $LEFT_AFTER{$p->{id}} = $p->{leftAfter} if $p->{leftAfter};
   $SLEEPER_NAME_TO_ID{ lc $p->{sleeperName} } = $p->{id} if $p->{sleeperName};
   $OVERLAY_NAME_TO_ID{ $p->{name} } = $p->{id};
   $OVERLAY_NAME_TO_ID{ $_ } = $p->{id} for @{ $p->{alias} || [] };
@@ -159,6 +162,8 @@ for my $y (@ESPN_Y) {
       my $p = $ESPN_TO_ID{ uc $g };
       push @pids, $p if $p && !grep { $_ eq $p } @pids;
     }
+    my @now = grep { !$LEFT_AFTER{$_} || $y <= $LEFT_AFTER{$_} } @pids;
+    @pids = @now if @now;
     my $pid = $pids[0];
     if (!$pid) { $pid = 'espn_'.($t->{id}); $P{$pid} ||= { id=>$pid, name=>"ESPN team $t->{id}", mgr=>'(unmatched)', firstSeason=>9999, seasons=>{}, titles=>[] }; }
     $tid2pid{$t->{id}} = $pid;
