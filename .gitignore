@@ -1,5 +1,10 @@
 # raw API dumps — large, and contain private league detail; kept local only
-data/
+# raw data stays local, except player stats the weekly update cannot re-download
+# cheaply (player names, stats and team numbers only)
+data/**
+!data/**/
+!data/espn_player_weeks_*.json
+!data/raw/espn/*/pool/*.json
 
 # local dev throwaway static server
 _serve.pl
