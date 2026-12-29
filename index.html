@@ -1390,7 +1390,7 @@
 </div>
 </div>
 
-<script id="fmdata" type="application/json">{"manifest":{"leagues":[{"firstSeason":2015,"hasDrafts":true,"hasPlayers":true,"hasTrades":true,"label":"The Eternal Dischnasty","lastSeason":2025,"primary":1,"scoring":"points","seasons":11,"slug":"dischnasty","sport":"nfl","type":"dynasty"},{"firstSeason":2004,"hasDrafts":true,"hasPlayers":true,"hasTrades":false,"label":"24th Annual FBL","lastSeason":2026,"primary":0,"scoring":"cats","seasons":22,"slug":"fbl","sport":"mlb","type":"redraft"},{"firstSeason":2003,"hasDrafts":true,"hasPlayers":true,"hasTrades":false,"label":"C Diddy's Annual FFL","lastSeason":2025,"primary":0,"scoring":"points","seasons":22,"slug":"cdiddy","sport":"nfl","type":"redraft"},{"firstSeason":2018,"hasDrafts":true,"hasPlayers":true,"hasTrades":false,"label":"A Football Guy League","lastSeason":2026,"primary":0,"scoring":"points","seasons":9,"slug":"afgl","sport":"nfl","type":"keeper"},{"firstSeason":null,"hasDrafts":true,"hasPlayers":true,"hasTrades":false,"label":"1st Annual Knockout League","lastSeason":null,"primary":0,"scoring":"points","seasons":0,"slug":"knockout","sport":"nfl","type":"guillotine"}]},"version":"20261229171552"}</script>
+<script id="fmdata" type="application/json">{"manifest":{"leagues":[{"firstSeason":2015,"hasDrafts":true,"hasPlayers":true,"hasTrades":true,"label":"The Eternal Dischnasty","lastSeason":2025,"primary":1,"scoring":"points","seasons":11,"slug":"dischnasty","sport":"nfl","type":"dynasty"},{"firstSeason":2004,"hasDrafts":true,"hasPlayers":true,"hasTrades":false,"label":"24th Annual FBL","lastSeason":2026,"primary":0,"scoring":"cats","seasons":22,"slug":"fbl","sport":"mlb","type":"redraft"},{"firstSeason":2003,"hasDrafts":true,"hasPlayers":true,"hasTrades":false,"label":"C Diddy's Annual FFL","lastSeason":2025,"primary":0,"scoring":"points","seasons":22,"slug":"cdiddy","sport":"nfl","type":"redraft"},{"firstSeason":2018,"hasDrafts":true,"hasPlayers":true,"hasTrades":false,"label":"A Football Guy League","lastSeason":2026,"primary":0,"scoring":"points","seasons":9,"slug":"afgl","sport":"nfl","type":"keeper"},{"firstSeason":null,"hasDrafts":true,"hasPlayers":true,"hasTrades":false,"label":"1st Annual Knockout League","lastSeason":null,"primary":0,"scoring":"points","seasons":0,"slug":"knockout","sport":"nfl","type":"guillotine"}]},"version":"20261229172602"}</script>
 <script>
 "use strict";
 (function(){
@@ -4109,14 +4109,17 @@
       var weeks = {};
       pg.forEach(function(g){ (weeks[g.week]=weeks[g.week]||[]).push(g); });
       var wkNums = Object.keys(weeks).map(Number).sort(function(a,b){return a-b;});
+      // name rounds back from the final, counting rounds that haven't been played yet
+      var rounds = s.champion ? wkNums.length : Math.max(wkNums.length, Math.ceil(Math.log2(s.playoffTeams||2)));
       var html = wkNums.map(function(w,idx){
-        var label = idx===wkNums.length-1 ? 'Final' : (idx===0 ? 'Semifinals' : 'Round '+(idx+1));
+        var label = idx===rounds-1 ? 'Final' : idx===rounds-2 ? 'Semifinals' : 'Round '+(idx+1);
         return '<div class="po-week"><div class="wk">'+label+' &middot; week '+w+'</div><div class="po-games">'+
           weeks[w].map(function(g){
-            var aWin = g.ap>=g.bp, fin = !!g.final;
+            var done = gamePlayed(g.ap, g.bp), aWin = g.ap>=g.bp, fin = !!g.final && (!!s.champion || idx===rounds-1);
             function row(pid,sc,win){
+              win = win && done;
               var gold = win && fin;
-              return '<div class="r'+(win?' win':'')+(gold?' gold':'')+'"><span>'+esc(pName(pid))+'</span><span class="sc">'+fS(sc)+'</span></div>';
+              return '<div class="r'+(win?' win':'')+(gold?' gold':'')+'"><span>'+esc(pName(pid))+'</span><span class="sc">'+(done?fS(sc):'—')+'</span></div>';
             }
             return '<div class="po-g'+(fin?' final':'')+'">'+(fin?'<div class="lbl">Championship</div>':'')+
               row(g.a,g.ap,aWin)+row(g.b,g.bp,!aWin)+'</div>';

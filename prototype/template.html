@@ -4109,14 +4109,17 @@
       var weeks = {};
       pg.forEach(function(g){ (weeks[g.week]=weeks[g.week]||[]).push(g); });
       var wkNums = Object.keys(weeks).map(Number).sort(function(a,b){return a-b;});
+      // name rounds back from the final, counting rounds that haven't been played yet
+      var rounds = s.champion ? wkNums.length : Math.max(wkNums.length, Math.ceil(Math.log2(s.playoffTeams||2)));
       var html = wkNums.map(function(w,idx){
-        var label = idx===wkNums.length-1 ? 'Final' : (idx===0 ? 'Semifinals' : 'Round '+(idx+1));
+        var label = idx===rounds-1 ? 'Final' : idx===rounds-2 ? 'Semifinals' : 'Round '+(idx+1);
         return '<div class="po-week"><div class="wk">'+label+' &middot; week '+w+'</div><div class="po-games">'+
           weeks[w].map(function(g){
-            var aWin = g.ap>=g.bp, fin = !!g.final;
+            var done = gamePlayed(g.ap, g.bp), aWin = g.ap>=g.bp, fin = !!g.final && (!!s.champion || idx===rounds-1);
             function row(pid,sc,win){
+              win = win && done;
               var gold = win && fin;
-              return '<div class="r'+(win?' win':'')+(gold?' gold':'')+'"><span>'+esc(pName(pid))+'</span><span class="sc">'+fS(sc)+'</span></div>';
+              return '<div class="r'+(win?' win':'')+(gold?' gold':'')+'"><span>'+esc(pName(pid))+'</span><span class="sc">'+(done?fS(sc):'—')+'</span></div>';
             }
             return '<div class="po-g'+(fin?' final':'')+'">'+(fin?'<div class="lbl">Championship</div>':'')+
               row(g.a,g.ap,aWin)+row(g.b,g.bp,!aWin)+'</div>';

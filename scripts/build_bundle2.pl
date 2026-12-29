@@ -399,6 +399,12 @@ for my $y (@ESPN_Y) {
   { my @pg = grep { $_->{type} eq 'playoff' } @games;
     if (@pg) { my $mx = 0; for (@pg) { $mx = $_->{week} if $_->{week} > $mx } $_->{final} = 1 for grep { $_->{week}==$mx } @pg; } }
 
+  if (!$champ) {
+    for my $g (grep { $_->{type} eq 'playoff' && (($_->{ap}||0) > 0 || ($_->{bp}||0) > 0) } @games) {
+      $entry{$_}{madePlayoffs} = 1 for grep { $entry{$_} } @$g{qw(a b)};
+    }
+  }
+
   # register people seasons/titles (real seasons only — played or roto, not not-yet-played)
   if ($counts) {
     for my $pid (keys %entry) {
@@ -591,6 +597,7 @@ for my $y (sort keys %SLE_LEAGUES) {
   for my $rid (sort { $a <=> $b } keys %poRid) {
     my $pid = $rid2pid{$rid} or next; next if $poRes{$pid};
     my ($lm) = grep { defined $_->{l} && "$_->{l}" eq "$rid" } @$wb;
+    next unless $lm || $champ;   # still alive: no result yet
     my $rnd = $lm ? ($lm->{r}||1) : 1;
     $poRes{$pid} = $rnd <= 1 ? 'r1_loss' : 'r'.$rnd.'_loss';
   }
@@ -628,6 +635,9 @@ for my $y (sort keys %SLE_LEAGUES) {
   for my $pid (keys %entry) {
     $entry{$pid}{poResult} = $poRes{$pid};
     $entry{$pid}{madePlayoffs} = ($poRes{$pid} ? 1 : 0);
+  }
+  if (grep { $_->{type} eq 'playoff' } @games) {
+    for (keys %poRid) { my $p = $rid2pid{$_} or next; $entry{$p}{madePlayoffs} = 1 }
   }
   $entry{$champ}{finalRank}=1 if $champ;
   $entry{$ru}{finalRank}=2    if $ru;
