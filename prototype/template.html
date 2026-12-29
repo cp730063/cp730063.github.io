@@ -2051,7 +2051,7 @@
         {key:'team', label:'Team', align:'left', val:function(e){return e.team;},
           cell:function(e){return '<div class="team-cell"><span class="tn">'+esc(e.team)+'</span><span class="mn">'+esc(e.mgrName||pName(e.personId))+'</span></div>';}},
         {key:'rec', label:'Rec', num:true,
-          val:function(e){return seasonScoreless(s) ? -(e.finalRank||99) : (s.played ? (e.w*100000 + (e.pf||0)) : 0);},
+          val:function(e){return s.elimination ? -(e.finalRank||e.finish||1) : seasonScoreless(s) ? -(e.finalRank||99) : (s.played ? (e.w*100000 + (e.pf||0)) : 0);},
           cell:function(e){return e.catRec ? e.catRec.w+'–'+e.catRec.l+(e.catRec.t?'–'+e.catRec.t:'')
             : (seasonScoreless(s) || !s.played) ? '—' : e.w+'–'+e.l+(e.t?'–'+e.t:'');}},
         {key:'pf', label:pfShort(), num:true, val:function(e){return e.pf;},
@@ -2066,11 +2066,13 @@
           cell:function(e){return e.optimal?f2((e.optimal||0)-e.pf):'—';}});
       }
       cols.push({key:'finish', label:'Finish', align:'left',
-        val:function(e){ var o={champion:0,runner_up:1,third:2}; return o[e.poResult]!=null?o[e.poResult]:9; },
+        val:function(e){ var o={champion:0,runner_up:1,third:2}; return o[e.poResult]!=null?o[e.poResult]:e.finish?e.finish:s.inProgress?0:99; },
         cell:function(e){
           return e.poResult==='champion' ? '<span class="badge champ">Champion</span>'
             : e.poResult==='runner_up' ? '<span class="badge">Runner-up</span>'
-            : e.poResult==='third' ? '<span class="badge">3rd</span>' : '';
+            : e.poResult==='third' ? '<span class="badge">3rd</span>'
+            : e.finish ? e.finish+(e.finish%10===1&&e.finish%100!==11?'st':e.finish%10===2&&e.finish%100!==12?'nd':e.finish%10===3&&e.finish%100!==13?'rd':'th')
+            : s.elimination&&s.inProgress ? '<span class="badge">Still alive</span>' : '';
         }});
       sortableTable(document.getElementById('standTbl'), cols, (s.entries||[]).slice(), {sortKey:'rec', rownum:true});
       renderCatStats(s);

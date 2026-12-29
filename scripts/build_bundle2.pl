@@ -451,10 +451,29 @@ for my $y (@ESPN_Y) {
     }
   }
 
+  # guillotine: finishing place follows elimination order (first out = last)
+  my %outWeek;
+  for my $g (@{ $d->{schedule} || [] }) {
+    for my $t (@{ $g->{teams} || [] }) {
+      $outWeek{ $t->{teamId} } = $t->{eliminationMatchupPeriod} if $t->{eliminationMatchupPeriod};
+    }
+  }
+  for my $tid (keys %outWeek) {
+    my $e = $entry{ $tid2pid{$tid} // '' } or next;
+    $e->{finish} = scalar(keys %entry) - grep { $_ < $outWeek{$tid} } values %outWeek;
+  }
+  # no head-to-head games in this format: points come from ESPN's team totals
+  if (%outWeek) {
+    for my $t (@{ $d->{teams} || [] }) {
+      my $e = $entry{ $tid2pid{$t->{id}} // '' } or next;
+      @$e{qw(pf pa)} = (r2($t->{points}), undef);
+    }
+  }
+
   push @seasons, {
     year=>$y, platform=>'espn', teams=>scalar(keys %entry),
     regWeeks=>$regWeeks, playoffTeams=>$poTeams, hasDivisions=>($hasDivs?\1:\0),
-    played=>($counts ? 1 : 0), hasOptimal=>0, ($inProgress ? (inProgress=>\1) : ()),
+    played=>($counts ? 1 : 0), hasOptimal=>0, ($inProgress ? (inProgress=>\1) : ()), (%outWeek ? (elimination=>\1) : ()),
     scoring=>($SPORT eq 'nfl' ? 'points' : $isRoto ? 'roto' : 'cats'),
     entries=>[ map { $entry{$_} } sort { $entry{$a}{personId} cmp $entry{$b}{personId} } keys %entry ],
     games=>($espnPlayed ? \@games : []),
