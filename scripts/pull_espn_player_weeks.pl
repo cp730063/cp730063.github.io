@@ -1,5 +1,7 @@
 #!/usr/bin/perl
 use strict; use warnings; use JSON::PP;
+use File::Temp qw(tempdir);
+my $TMPDIR = tempdir(CLEANUP => 1);
 my $j = JSON::PP->new;
 
 use FindBin qw($RealBin);
@@ -11,13 +13,18 @@ my $Y1    = shift(@ARGV) // 2024;
 my $CRED = "C:/Users/cp730/Downloads/ESPN creds.txt";
 my $UA   = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0 Safari/537.36";
 
-open my $c,'<',$CRED or die "creds: $!";
-my @cl = <$c>; close $c;
-my ($SWID) = grep { /\{[0-9A-F-]+\}/i } @cl; chomp $SWID; $SWID =~ s/\s//g;
-my ($S2)   = grep { length($_) > 60 && !/\{/ } @cl; chomp $S2; $S2 =~ s/\s//g;
+# credentials: environment (GitHub secrets) first, else the local file
+my ($SWID, $S2) = @ENV{qw(ESPN_SWID ESPN_S2)};
+unless ($SWID && $S2) {
+  open my $c,'<',$CRED or die "creds: $!";
+  my @cl = <$c>; close $c;
+  ($SWID) = grep { /\{[0-9A-F-]+\}/i } @cl;
+  ($S2)   = grep { length($_) > 60 && !/\{/ } @cl;
+}
+s/\s//g for grep { defined } ($SWID, $S2);
 die "cred parse failed\n" unless $SWID && $S2;
 
-my $JAR = "C:/Users/cp730/AppData/Local/Temp/claude/espn_pw_jar.txt";
+my $JAR = "$TMPDIR/jar.txt";
 open my $jf,'>',$JAR or die;
 print $jf ".espn.com\tTRUE\t/\tTRUE\t0\tSWID\t$SWID\n.espn.com\tTRUE\t/\tTRUE\t0\tespn_s2\t$S2\n";
 close $jf;
@@ -26,7 +33,7 @@ my $POS = {1=>'QB',2=>'RB',3=>'WR',4=>'TE',5=>'K',16=>'DST',9=>'DL',10=>'LB',11=
 
 sub fetch {
   my ($url) = @_;
-  my $tmp = "C:/Users/cp730/AppData/Local/Temp/claude/espn_pw_resp.json";
+  my $tmp = "$TMPDIR/resp.json";
   system('curl','-s','--compressed','-H',"User-Agent: $UA",'-b',$JAR,'-o',$tmp,$url);
   local $/; open my $f,'<:raw',$tmp or return undef; my $raw=<$f>; close $f;
   my $x = eval { $j->decode($raw) };
@@ -95,6 +102,14 @@ for my $y ($Y0..$Y1) {
 }
 
 unlink $JAR;
+
+# keep the seasons already on file: only replace a season this run got rows for
+if (open my $h, '<:raw', "$ROOT/data/espn_player_weeks_$LID.json") {
+  local $/; my $old = eval { $j->decode(scalar <$h>) } || {}; close $h;
+  my %fresh = map { $_ => 1 } grep { %{ $OUT{$_} || {} } } keys %OUT;
+  $OUT{$_} = $old->{seasons}{$_} for grep { !$fresh{$_} } keys %{ $old->{seasons} || {} };
+  $PLAYERS{$_} ||= $old->{players}{$_} for keys %{ $old->{players} || {} };
+}
 
 my $bundle = { league_id => $LID, players => \%PLAYERS, seasons => \%OUT,
                generated_at => scalar(gmtime())." UTC" };

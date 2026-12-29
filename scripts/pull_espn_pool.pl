@@ -9,6 +9,8 @@
 # (data/ is gitignored — local only.)
 use strict; use warnings; use JSON::PP;
 use FindBin qw($RealBin);
+use File::Temp qw(tempdir);
+my $TMPDIR = tempdir(CLEANUP => 1);
 my $j = JSON::PP->new;
 my $ROOT = "$RealBin/..";
 
@@ -18,16 +20,21 @@ my $Y1  = shift(@ARGV) // 2026;
 my $CRED = "C:/Users/cp730/Downloads/ESPN creds.txt";
 my $UA   = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0 Safari/537.36";
 
-open my $c,'<',$CRED or die "creds: $!";
-my @cl = <$c>; close $c;
-my ($SWID) = grep { /\{[0-9A-F-]+\}/i } @cl; chomp $SWID; $SWID =~ s/\s//g;
-my ($S2)   = grep { length($_) > 60 && !/\{/ } @cl; chomp $S2; $S2 =~ s/\s//g;
+# credentials: environment (GitHub secrets) first, else the local file
+my ($SWID, $S2) = @ENV{qw(ESPN_SWID ESPN_S2)};
+unless ($SWID && $S2) {
+  open my $c,'<',$CRED or die "creds: $!";
+  my @cl = <$c>; close $c;
+  ($SWID) = grep { /\{[0-9A-F-]+\}/i } @cl;
+  ($S2)   = grep { length($_) > 60 && !/\{/ } @cl;
+}
+s/\s//g for grep { defined } ($SWID, $S2);
 die "cred parse failed\n" unless $SWID && $S2;
 
-my $JAR = "C:/Users/cp730/AppData/Local/Temp/claude/espn_pool_jar.txt";
+my $JAR = "$TMPDIR/jar.txt";
 open my $jf,'>',$JAR or die; print $jf ".espn.com\tTRUE\t/\tTRUE\t0\tSWID\t$SWID\n.espn.com\tTRUE\t/\tTRUE\t0\tespn_s2\t$S2\n"; close $jf;
 
-my $TMP = "C:/Users/cp730/AppData/Local/Temp/claude/espn_pool_resp.json";
+my $TMP = "$TMPDIR/resp.json";
 sub fetch_page {
   my ($url, $filter) = @_;
   system('curl','-s','--compressed','-H',"User-Agent: $UA",'-H',"x-fantasy-filter: $filter",'-b',$JAR,'-o',$TMP,$url);

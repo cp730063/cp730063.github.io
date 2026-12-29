@@ -317,6 +317,8 @@ for my $y (@ESPN_Y) {
     } else {
       $hp = r2($h->{totalPoints}); $ap = r2($a->{totalPoints});
     }
+    # ESPN leaves a matchup UNDECIDED until its week is final: treat as unplayed
+    ($hp, $ap) = (0, 0) if ($g->{winner} // '') eq 'UNDECIDED';
     my $type = $tier eq 'NONE' ? 'reg'
              : $tier eq 'WINNERS_BRACKET' ? 'playoff'
              : 'consolation';
@@ -571,6 +573,8 @@ for my $y (sort keys %SLE_LEAGUES) {
   for my $w (1..18) {
     my $mw = jload("$dir/matchups/week_$w.json");
     next unless ref $mw eq 'ARRAY' && @$mw;
+    # Sleeper scores update live: only count weeks it has finished scoring
+    next if ($league->{status} // '') ne 'complete' && $w > ($set->{last_scored_leg} // 0);
     my $any = grep { ($_->{points}||0) > 0 } @$mw;
     next unless $any; $played = 1;
     my %bym;

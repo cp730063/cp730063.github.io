@@ -16,10 +16,14 @@ my $ROOT = "$RealBin/..";
 my $CRED = "C:/Users/cp730/Downloads/ESPN creds.txt";
 my $UA   = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
-open my $c, '<', $CRED or die "creds: $!";
-my @cl = <$c>; close $c;
-my ($SWID) = grep { /\{[0-9A-F-]+\}/i } @cl;
-my ($S2)   = grep { length($_) > 60 && !/\{/ } @cl;
+# credentials: environment (GitHub secrets) first, else the local file
+my ($SWID, $S2) = @ENV{qw(ESPN_SWID ESPN_S2)};
+unless ($SWID && $S2) {
+  open my $c,'<',$CRED or die "creds: $!";
+  my @cl = <$c>; close $c;
+  ($SWID) = grep { /\{[0-9A-F-]+\}/i } @cl;
+  ($S2)   = grep { length($_) > 60 && !/\{/ } @cl;
+}
 s/\s//g for grep { defined } ($SWID, $S2);
 die "cred parse failed\n" unless $SWID && $S2;
 
@@ -52,6 +56,7 @@ sub fetch_json {
   return ($raw, $obj);
 }
 
+my $failed = 0;
 for my $y ($Y0 .. $Y1) {
   my $cur  = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/$GAME/seasons/$y/segments/0/leagues/$LID?$vq";
   my $hist = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/$GAME/leagueHistory/$LID?seasonId=$y&$vq";
@@ -59,7 +64,7 @@ for my $y ($Y0 .. $Y1) {
   if (ref $obj ne 'HASH' || !$obj->{settings}) {
     ($raw, $obj) = fetch_json($y >= 2018 ? $hist : $cur);   # fall back to the other endpoint
   }
-  if (ref $obj ne 'HASH' || !$obj->{settings}) { warn "  $y: no league data\n"; next; }
+  if (ref $obj ne 'HASH' || !$obj->{settings}) { warn "  $y: no league data\n"; $failed++; next; }
   open my $o,'>:raw',"$dir/$y.json" or die "write $y: $!";
   print $o $raw; close $o;
   my $s = $obj->{settings} || {};
@@ -72,3 +77,4 @@ for my $y ($Y0 .. $Y1) {
     length($raw);
 }
 print STDERR "done -> $dir\n";
+exit($failed ? 1 : 0);

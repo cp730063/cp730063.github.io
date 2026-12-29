@@ -148,10 +148,13 @@ sub do_dynasty {
 sub do_redraft {
   my ($cfg, $slug) = @_;
   my $lid = $cfg->{espnId} or do { warn "$slug: no espnId\n"; return; };
-  open my $cf, '<', $ESPN_CRED or do { warn "$slug: ESPN creds not readable — skipping redraft calc\n"; return; };
-  my @cl = <$cf>; close $cf;
-  my ($SWID) = grep { /\{[0-9A-F-]+\}/i } @cl;
-  my ($S2)   = grep { length($_) > 60 && !/\{/ } @cl;
+  my ($SWID, $S2) = @ENV{qw(ESPN_SWID ESPN_S2)};
+  unless ($SWID && $S2) {
+    open my $cf, '<', $ESPN_CRED or do { warn "$slug: ESPN creds not readable — skipping redraft calc\n"; return; };
+    my @cl = <$cf>; close $cf;
+    ($SWID) = grep { /\{[0-9A-F-]+\}/i } @cl;
+    ($S2)   = grep { length($_) > 60 && !/\{/ } @cl;
+  }
   return warn "$slug: cred parse failed\n" unless $SWID && $S2;
   s/\s//g for $SWID, $S2;
   my $jar = "$ROOT/.pv.espnjar";
