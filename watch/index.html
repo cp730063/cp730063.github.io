@@ -59,6 +59,7 @@ ul{list-style:none;margin:0;padding:0}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #nav{display:flex;gap:26px;border-bottom:1px solid var(--line2);margin-bottom:20px}#nav[hidden]{display:none}#nav button{border:0;border-radius:0;padding:8px 0;margin-bottom:-1px;font-weight:600;color:var(--dim);border-bottom:3px solid transparent;background:none}#nav [aria-current]{color:var(--ink);border-color:var(--acc)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:2px}
 #match ul{list-style:none;padding:0;margin:14px 0 0}#match li{padding:12px 0 16px;border-top:1px solid var(--line2)}#match li>button:not(.more){display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr) 56px;gap:14px;align-items:center;width:100%;border:0;padding:4px 0;text-align:left}#match li b{overflow-wrap:anywhere}#match li i{height:8px;border-radius:4px;background:var(--line2);overflow:hidden}#match li i::before{content:"";display:block;height:100%;width:var(--w);background:var(--acc)}#match li>button:not(.more) span{font:32px/1 var(--disp);text-align:right}#match p{margin:4px 0 0}#match .link{display:inline;text-align:left}#match .more{padding:8px 0 0;font-size:15px}#pair{margin:6px 0 0}
+.nwt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px;margin-bottom:10px}.nwt p{margin:0}.own{display:flex;align-items:center;gap:9px;min-height:44px;font-size:15px;font-weight:400;cursor:pointer}.own input{width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:var(--acc)}
 #gbtn::after{content:"";display:inline-block;width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 3px 10px}#gbtn[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-1px}#gbtn{padding:6px 14px;font-size:15px;text-align:left}#gen{margin-top:10px}
 .rk{position:absolute;left:0;top:0;min-width:34px;padding:5px 8px 3px;background:#1b1c1ee6;color:#f0ede6;font:400 24px/1 var(--disp);text-align:center;border-bottom-right-radius:6px}.eps .rk{font-size:17px;min-width:24px;padding:4px 5px 2px}.poster:has(.rk) span{left:auto}.poster:has(.rk) span i{display:none}
 .eph h3{margin:0;font-size:16px}
@@ -135,7 +136,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <div class="sign paper" id="top" hidden><div class="lit"><div><p class="r" id="hk">Group favorite</p><h1 id="ht"></h1><p id="hs"></p></div><svg viewBox="12 12 372 380" aria-hidden="true"><use href="#dane"/></svg></div></div></div></header>
 <section class="in" id="gateway" hidden><div id="gate" class="paper"><svg viewBox="12 12 372 380" aria-hidden="true"><use href="#dane"/></svg><form id="gf"></form></div></section>
 <main class="in" id="app" hidden>
-<section id="news" aria-labelledby="newl" hidden><h1 class="vh" id="newl">What's new</h1><p class="sub">The latest from your friends.</p><ul class="nw"></ul></section>
+<section id="news" aria-labelledby="newl" hidden><h1 class="vh" id="newl">What's new</h1><div class="nwt"><p class="sub"></p><label class="own"><input type="checkbox" id="own">Include my activity</label></div><ul class="nw"></ul></section>
 <section id="match" aria-labelledby="matl" hidden><h1 class="vh" id="matl">Matches</h1><p class="sub">How closely your ratings line up with each friend.</p><ul></ul></section>
 <div id="home">
 <div class="find paper" style="margin-top:20px"><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="drop" aria-autocomplete="list" aria-label="Find or add a movie or show" placeholder="Find or add a movie or show" autocomplete="off"><div id="drop" role="listbox" aria-label="Matches" hidden></div></div>
@@ -195,19 +196,19 @@ const LT=[2,4,6];
 const face=s=>{let h=7;for(const c of s.title)h=(h*33+c.codePointAt(0))>>>0;const k=h%PAL.length,[a,b,c]=PAL[k],g=s.genres.filter(g=>ART[g]&&g!=='Drama'),art=ART[g[(h>>>5)%g.length]||'Drama'],ink=LT.includes(k)?'#1b1c1e':'#f6f1e6',w=Math.max(...s.title.split(/[\s-]/).map(x=>x.length));
 return`<svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="150" fill="${a}"/>${art.replace(/"B"/g,`"${b}"`).replace(/"C"/g,`"${c}"`)}<path fill="${a}" d="M0 104h100v46H0z"/></svg><span style="color:${ink};text-shadow:0 0 6px ${a},0 0 3px ${a}"><i style="font-style:normal">${KIND[s.kind||'tv']}</i>${esc(s.year)}</span><b style="color:${ink};font-size:${Math.min(24,205/w,104/Math.sqrt(s.title.length)).toFixed(1)}cqi">${esc(s.title)}</b>${s.poster?`<img src="https://image.tmdb.org/t/p/w342${esc(s.poster)}" alt="" loading="lazy">`:''}`};
 document.addEventListener('error',e=>{if(e.target.matches?.('.poster img'))e.target.remove()},true);
-// What friends have done lately, newest first. Four or more in a row on one day become one line.
+// What friends have done lately, newest first. Four or more in a row, each within ten minutes of the last, become one line.
 let seenTo=ls.get('seen');
 const an=v=>(v>=8&&v<9?'an ':'a ')+fmt(v);
-function news(){const E=[],all=[...db.shows,...(db.eps||[])];
- for(const s of all)for(const p of db.people)if(p.id!==me){const e=ent(s.id,p.id);
-  if(e)E.push({t:e.updated_at,p,s,v:e.rating,note:e.note,say:e.rating!=null?['gave',an(e.rating)]:[{want:'wants to watch',watching:'is watching',dropped:"didn't finish"}[e.status]||'finished','']});
+function news(own=false){const E=[],all=[...db.shows,...(db.eps||[])];
+ for(const s of all)for(const p of db.people)if((p.id===me)===own){const e=ent(s.id,p.id);
+  if(e)E.push({t:e.updated_at,p,s,v:e.rating,note:e.note,say:e.rating!=null?['gave',an(e.rating)]:[{want:own?'want to watch':'wants to watch',watching:own?'are watching':'is watching',dropped:"didn't finish"}[e.status]||'finished','']});
   else if(s.by===p.id)E.push({t:s.added_at,p,s,say:['added','']})}
  E.sort((a,b)=>new Date(b.t)-new Date(a.t));const G=[];
- for(const e of E){const g=G.at(-1),d=new Date(e.t).toDateString();if(g&&g.p===e.p&&g.d===d)g.L.push(e);else G.push({p:e.p,d,t:e.t,L:[e]})}
+ for(const e of E){const g=G.at(-1),d=new Date(e.t).toDateString();if(g&&g.p===e.p&&g.d===d&&new Date(g.L.at(-1).t)-new Date(e.t)<6e5)g.L.push(e);else G.push({p:e.p,d,t:e.t,L:[e]})}
  return G.flatMap(g=>{if(g.L.length<4)return g.L;const r=g.L.filter(e=>e.v!=null).sort((a,b)=>b.v-a.v),top=r[0]||g.L[0];return[{t:g.t,p:g.p,s:top.s,n:g.L.length,rated:r.length===g.L.length,top}]})}
 const ago=t=>{const d=new Date(t),m=(Date.now()-d)/6e4,day=x=>new Date(x).setHours(0,0,0,0),k=Math.round((day(Date.now())-day(d))/864e5);return m<1?'Just now':m<60?Math.floor(m)+'m ago':k<1?Math.floor(m/60)+'h ago':k===1?'Yesterday':k<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
-const isNew=e=>seenTo&&new Date(e.t)>new Date(seenTo);
-const line=e=>{const nm=esc(e.p.name),ti=`<b>${esc(e.s.title)}</b>`+(e.s.show?` (${esc(e.s.show.title)})`:'');
+const isNew=e=>e.p.id!==me&&seenTo&&new Date(e.t)>new Date(seenTo);
+const line=e=>{const nm=e.p.id===me?'You':esc(e.p.name),ti=`<b>${esc(e.s.title)}</b>`+(e.s.show?` (${esc(e.s.show.title)})`:'');
  return`<li><button type="button" ${e.n?`data-go="${esc(e.p.id)}"`:e.s.show?`data-ep="${esc(e.s.id)}"`:`data-new="${esc(e.s.id)}"`}><div class="poster" aria-hidden="true">${face(e.s.show||e.s)}</div><span class="${isNew(e)?'un':''}">${e.n?`<b>${nm}</b> ${e.rated?'rated':'updated'} ${e.n} titles${e.top.v!=null?`, with ${ti} on top at ${fmt(e.top.v)}`:`, including ${ti}`}`:`<b>${nm}</b> ${e.say[0]} ${ti} ${e.say[1]}`}${e.note?`<q>${esc(e.note)}</q>`:''}</span><time datetime="${esc(e.t)}">${ago(e.t)}</time></button></li>`};
 // How closely two people rate: 100% when every shared score is equal, 20 points off for each full point apart.
 const pcOf=L=>L.length<3?null:Math.max(0,Math.round(100-20*L.reduce((t,x)=>t+x.d,0)/L.length)),wide=new Set();// friends whose extra stats are open
@@ -232,7 +233,8 @@ function render(){
  const N=news(),fresh=N.some(e=>new Date(e.t)>new Date(ls.get('seen')));if(view==='new'&&fresh)ls.set('seen',N[0].t);
  for(const[k,v]of[['home','list'],['top','list'],['news','new'],['match','match']])$('#'+k).hidden=view!==v;
  $('#nav').innerHTML=[['list','Our list'],['new',"What's new"],['match','Matches']].map(([k,v])=>`<button data-v="${k}" ${view===k?'aria-current="page"':''}>${v}${k==='new'&&fresh&&view!==k?'<i class="dot"></i><span class="vh">, new activity</span>':''}</button>`).join('');
- if(view==='new')$('#news ul').innerHTML=N.slice(0,40).map(line).join('')||'<li><p>Nothing yet. When a friend rates something, it shows up here.</p></li>';
+ if(view==='new'){const own=f.own!==false,A=own?[...N,...news(true)].sort((a,b)=>new Date(b.t)-new Date(a.t)):N;$('#own').checked=own;$('#news .sub').textContent=own?'The latest from everyone.':'The latest from your friends.';
+  $('#news ul').innerHTML=A.slice(0,40).map(line).join('')||'<li><p>Nothing yet. When someone rates something, it shows up here.</p></li>'}
  if(view==='match'){const bt=x=>`<button class="link" data-new="${esc(x.s.id)}">${esc(x.s.title)}</button>`;
   $('#match ul').innerHTML=db.people.filter(p=>p.id!==me).map(p=>({p,...match(me,p.id)})).sort((a,b)=>(b.pc??-1)-(a.pc??-1)||b.n-a.n||a.p.name.localeCompare(b.p.name)).map(m=>{const nm=esc(m.p.name),by=[...m.L].sort((x,y)=>x.d-y.d||y.a+y.b-x.a-x.b),A=by[0],Z=by.at(-1),sc=x=>x.a===x.b?'you both gave it '+an(x.a):'you '+fmt(x.a)+', '+nm+' '+fmt(x.b),up=m.n?r1(m.L.reduce((t,x)=>t+x.b-x.a,0)/m.n):0,ex=extras(m),op=wide.has(m.p.id);
    return`<li><button data-go="${esc(m.p.id)}" aria-label="${nm}${m.pc==null?'':', '+m.pc+'% match'}, see their list"><b>${nm}</b>${m.pc==null?'':`<i style="--w:${m.pc}%"></i><span>${m.pc}%</span>`}</button><p class="sub">${m.pc==null?`Rate ${3-m.n} more of the titles ${nm} has rated to see your match.`:`From ${m.n} titles you have both rated<br>${up?`${nm} rates ${fmt(Math.abs(up))} ${up>0?'higher':'lower'} than you on average`:`You and ${nm} rate about the same on average`}<br>Most alike: ${bt(A)}, ${sc(A)}${Z.d?`<br>Furthest apart: ${bt(Z)}, ${sc(Z)}`:''}`}</p>${ex?`<p class="sub" id="x${esc(m.p.id)}" ${op?'':'hidden'}>${ex}</p><button class="link more" data-more="${esc(m.p.id)}" aria-expanded="${op}" aria-controls="x${esc(m.p.id)}" aria-label="${op?'See less':'See more'} about you and ${nm}">${op?'See less':'See more'}</button>`:''}</li>`}).join('')||'<li><p>Nobody else has joined yet.</p></li>'}
@@ -459,6 +461,7 @@ $('#allin').onclick=()=>{f.off=[];keep();render();$('#cnt').focus()};
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;if(view==='new')seenTo=ls.get('seen');view=b.dataset.v;render();scrollTo(0,0);$(`[data-v="${view}"]`).focus()});
 $('#pair').addEventListener('click',e=>{if(e.target.closest('[data-v2]'))$('[data-v=match]').click()});
 $('#match').addEventListener('click',e=>{const i=e.target.closest('[data-more]')?.dataset.more;if(!i)return;wide.has(i)?wide.delete(i):wide.add(i);render();$(`[data-more="${i}"]`).focus()});
+$('#own').onchange=e=>{f.own=e.target.checked;keep();render()};
 $('#gbtn').onclick=()=>{f.go=!f.go;keep();render()};
 $('#gbar').addEventListener('click',e=>{if(e.target.closest('[data-clear]')){f.g=[];keep();render();$('#gbtn').focus()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-new],[data-go]');if(!b)return;if(b.dataset.new)return openShow(b.dataset.new);if(view==='new')seenTo=ls.get('seen');view='list';who=b.dataset.go;render();$(`#folk [data-p="${who}"]`).focus();$('#whol').scrollIntoView({block:'start'})});
