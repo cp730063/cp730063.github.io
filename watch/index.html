@@ -12,7 +12,8 @@
 :root{color-scheme:dark;--bg:#1b1c1e;--sf:#26282a;--ink:#f0ede6;--dim:#b0aea7;--line2:#45484b;--acc:#93c9a9;--acci:#14201a;--err:#ffb3a6;--disp:"Bebas Neue","Arial Narrow",Impact,sans-serif;
 --fur:#191d24;--furl:#2b333e;--furd:#0d1014;--grz:#bdb8aa;--eye:#4a3320;--nose:#0a0c10;--wood:#a8783a;--woodd:#7a5622;--woodl:#bb8b45}
 .paper,dialog{color-scheme:light;--bg:#edeae2;--sf:#f9f7f2;--ink:#1b1c1e;--dim:#5d5c57;--line2:#c4c0b5;--acc:#1f6b47;--acci:#fff;--err:#a3121f}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation}/* no double-tap zoom; pinch still works */
+.rate button{-webkit-user-select:none;user-select:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 .in{max-width:1200px;margin:auto;padding-inline:max(20px,3vw)}
 button,input,select{font:inherit;color:inherit}textarea{font:inherit;color:inherit}
