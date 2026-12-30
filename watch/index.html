@@ -54,7 +54,11 @@ ul{list-style:none;margin:0;padding:0}
 .note{margin:14px 0 0;padding-bottom:56px}
 #list.eps{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:0 36px}.eps li:not(.none){display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:2px 14px;padding:16px 0;border-top:1px solid var(--line2);align-content:start}
 .eps .poster{grid-row:1/3}.eps .poster>b,.eps .poster span{display:none}.eps .gl b{font-size:17px;line-height:1.3;color:var(--ink);display:block}.epn{text-align:right}.epn>b{display:block;font:400 36px/1 var(--disp);margin-bottom:6px}.epn button{padding:6px 12px;font-size:15px}.eps .strip{grid-column:2/-1}
-.epl button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;border-bottom:1px solid #d8d4c9;border-radius:0;padding:9px 0;text-align:left;font-weight:400}.epl .num{font:28px/1 var(--disp)}.eph{display:flex;justify-content:space-between;align-items:center;gap:12px}.eph h3{margin:0;font-size:16px}
+.epl button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;border-bottom:1px solid #d8d4c9;border-radius:0;padding:9px 0;text-align:left;font-weight:400}.epl .num{font:28px/1 var(--disp)}.eph{display:flex;justify-content:space-between;align-items:center;gap:12px}.nw li button{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;border:0;border-top:1px solid var(--line2);border-radius:0;padding:10px 0;text-align:left;font-weight:400}.nw li:last-child button{border-bottom:1px solid var(--line2)}
+.nw .poster{width:34px;cursor:inherit;box-shadow:none}.nw .poster>b,.nw .poster span{display:none}.nw b{font-weight:600}.nw q{display:block;color:var(--dim);font-size:15px;overflow-wrap:anywhere}.nw time{font-size:14px;color:var(--dim);white-space:nowrap}.nw .un::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-right:7px}
+#match{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 22px;align-items:center;margin-top:18px;padding:16px 0;border-block:1px solid var(--line2)}#match>b{font:400 76px/.9 var(--disp);color:var(--acc)}#match p{margin:0}#match .link{font-weight:600;text-align:left}
+.mt{grid-column:1/-1}div.mt button{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr) 52px;gap:14px;align-items:center;width:100%;border:0;padding:4px 0;text-align:left}.mt i{height:8px;border-radius:4px;background:var(--line2);overflow:hidden}.mt i::before{content:"";display:block;height:100%;width:var(--w);background:var(--acc)}.mt span:last-child{font:28px/1 var(--disp);text-align:right}
+.eph h3{margin:0;font-size:16px}
 .none{grid-column:1/-1;padding:40px 0;text-align:center}
 dialog{border:0;border-radius:10px;padding:0;width:min(620px,calc(100vw - 24px));max-height:92dvh;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0b0c0dcc}
@@ -129,8 +133,10 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <main class="in" id="app" hidden>
 <div class="find paper" style="margin-top:20px"><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="drop" aria-autocomplete="list" aria-label="Find or add a movie or show" placeholder="Find or add a movie or show" autocomplete="off"><div id="drop" role="listbox" aria-label="Matches" hidden></div></div>
 <p style="margin:10px 0 0"><button class="link" id="bulk">Have a list? Add it all at once</button></p>
+<section id="news" aria-labelledby="newl" hidden><div class="lblr"><h2 class="lbl" id="newl">What's new</h2><button class="link" id="allnew">See more</button></div><ul class="nw"></ul></section>
 <div class="lblr"><h2 class="lbl" id="whol">Whose list</h2><button class="link" id="cnt">Who counts</button></div><div id="folk" role="group" aria-labelledby="whol"></div>
 <p id="offn" class="sub" hidden><span></span> <button class="link" id="allin">Count everyone</button></p>
+<div id="match" hidden></div>
 <div class="head"><div id="kind" role="group" aria-label="Movies, TV or episodes"></div><div id="len" class="chips" role="group" aria-label="Series or miniseries" hidden></div>
 <label>Show me<select id="st"><option value="">Everything</option><option value="new">Not seen by you</option><option value="want">Want to watch</option><option value="watching">Watching</option><option value="finished">Finished</option><option value="dropped">Didn't finish</option></select></label>
 <label>Sort by<select id="sort"></select></label></div>
@@ -142,7 +148,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <div class="key"><span>Scores run from 1 to 10</span><span><i class="pt me"></i>You</span><span id="ksel" hidden><i class="pt sel"></i><span></span></span><span><i class="pt"></i>Friends</span><span><i class="imdb"></i>IMDb</span></div>
 <p class="note">Movie and TV details and posters come from <a href="https://www.themoviedb.org" style="color:inherit">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. IMDb scores come from OMDb and are saved when a title is added.</p>
 </main>
-<dialog id="dShow" aria-label="Rate this show"></dialog><dialog id="dEp" aria-label="Rate an episode"></dialog><dialog id="dCnt" aria-label="Who counts"></dialog><dialog id="dBulk" aria-label="Add a list"></dialog><dialog id="dWho" aria-label="Your account"></dialog>
+<dialog id="dShow" aria-label="Rate this show"></dialog><dialog id="dEp" aria-label="Rate an episode"></dialog><dialog id="dNew" aria-label="What's new"></dialog><dialog id="dCnt" aria-label="Who counts"></dialog><dialog id="dBulk" aria-label="Add a list"></dialog><dialog id="dWho" aria-label="Your account"></dialog>
 <div id="toast" role="status" hidden><span></span></div>
 <script>{
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -167,7 +173,7 @@ async function load(){const n=++loads,d=await rpc('get_board',{token});if(n!==lo
  me=d.me;db={people:d.people,shows:d.titles.map((x,i)=>({...x,by:x.added_by,at:i})),entries:Object.fromEntries(d.entries.map(e=>[e.title_id+'|'+e.person_id,e]))};
  db.eps=d.episodes?.map((x,i)=>{const show=db.shows.find(s=>s.id===x.title_id);return{...x,title:x.name,kind:'ep',show,genres:show?.genres||[],at:i}}).filter(x=>x.show);
  for(const e of d.ep_entries||[])db.entries[e.episode_id+'|'+e.person_id]=e;
- $('#gateway').hidden=true;for(const i of['who','top','app'])$('#'+i).hidden=false;render()}
+ $('#gateway').hidden=true;for(const i of['who','top','app'])$('#'+i).hidden=false;render();const top=news()[0];if(top)ls.set('seen',top.t);if(!seenTo)seenTo=top?.t}
 const person=id=>db.people.find(p=>p.id===id),ent=(s,p=me)=>db.entries[s+'|'+p];
 const fmt=v=>v==null?'–':v.toFixed(1),r1=v=>Math.round(v*10)/10;
 const stats=s=>{const rs=db.people.filter(p=>!f.off.includes(p.id)).map(p=>({p,v:ent(s.id,p.id)?.rating})).filter(x=>x.v!=null),v=rs.map(x=>x.v),avg=v.length?r1(v.reduce((a,b)=>a+b,0)/v.length):null;return{rs,avg,div:v.length>1?r1(Math.max(...v)-Math.min(...v)):null,gap:avg!=null&&s.imdb!=null?r1(avg-s.imdb):null}};
@@ -180,6 +186,24 @@ const LT=[2,4,6];
 const face=s=>{let h=7;for(const c of s.title)h=(h*33+c.codePointAt(0))>>>0;const k=h%PAL.length,[a,b,c]=PAL[k],g=s.genres.filter(g=>ART[g]&&g!=='Drama'),art=ART[g[(h>>>5)%g.length]||'Drama'],ink=LT.includes(k)?'#1b1c1e':'#f6f1e6',w=Math.max(...s.title.split(/[\s-]/).map(x=>x.length));
 return`<svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="150" fill="${a}"/>${art.replace(/"B"/g,`"${b}"`).replace(/"C"/g,`"${c}"`)}<path fill="${a}" d="M0 104h100v46H0z"/></svg><span style="color:${ink};text-shadow:0 0 6px ${a},0 0 3px ${a}"><i style="font-style:normal">${KIND[s.kind||'tv']}</i>${esc(s.year)}</span><b style="color:${ink};font-size:${Math.min(24,205/w,104/Math.sqrt(s.title.length)).toFixed(1)}cqi">${esc(s.title)}</b>${s.poster?`<img src="https://image.tmdb.org/t/p/w342${esc(s.poster)}" alt="" loading="lazy">`:''}`};
 document.addEventListener('error',e=>{if(e.target.matches?.('.poster img'))e.target.remove()},true);
+// What friends have done lately, newest first. Four or more in a row on one day become one line.
+let seenTo=ls.get('seen');
+const an=v=>(v>=8&&v<9?'an ':'a ')+fmt(v);
+function news(){const E=[],all=[...db.shows,...(db.eps||[])];
+ for(const s of all)for(const p of db.people)if(p.id!==me){const e=ent(s.id,p.id);
+  if(e)E.push({t:e.updated_at,p,s,v:e.rating,note:e.note,say:e.rating!=null?['gave',an(e.rating)]:[{want:'wants to watch',watching:'is watching',dropped:"didn't finish"}[e.status]||'finished','']});
+  else if(s.by===p.id)E.push({t:s.added_at,p,s,say:['added','']})}
+ E.sort((a,b)=>new Date(b.t)-new Date(a.t));const G=[];
+ for(const e of E){const g=G.at(-1),d=new Date(e.t).toDateString();if(g&&g.p===e.p&&g.d===d)g.L.push(e);else G.push({p:e.p,d,t:e.t,L:[e]})}
+ return G.flatMap(g=>{if(g.L.length<4)return g.L;const r=g.L.filter(e=>e.v!=null).sort((a,b)=>b.v-a.v),top=r[0]||g.L[0];return[{t:g.t,p:g.p,s:top.s,n:g.L.length,rated:r.length===g.L.length,top}]})}
+const ago=t=>{const d=new Date(t),m=(Date.now()-d)/6e4,day=x=>new Date(x).setHours(0,0,0,0),k=Math.round((day(Date.now())-day(d))/864e5);return m<1?'Just now':m<60?Math.floor(m)+'m ago':k<1?Math.floor(m/60)+'h ago':k===1?'Yesterday':k<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const isNew=e=>seenTo&&new Date(e.t)>new Date(seenTo);
+const line=e=>{const nm=esc(e.p.name),ti=`<b>${esc(e.s.title)}</b>`+(e.s.show?` (${esc(e.s.show.title)})`:'');
+ return`<li><button type="button" ${e.n?`data-go="${esc(e.p.id)}"`:e.s.show?`data-ep="${esc(e.s.id)}"`:`data-new="${esc(e.s.id)}"`}><div class="poster" aria-hidden="true">${face(e.s.show||e.s)}</div><span class="${isNew(e)?'un':''}">${e.n?`<b>${nm}</b> ${e.rated?'rated':'updated'} ${e.n} titles${e.top.v!=null?`, with ${ti} on top at ${fmt(e.top.v)}`:`, including ${ti}`}`:`<b>${nm}</b> ${e.say[0]} ${ti} ${e.say[1]}`}${e.note?`<q>${esc(e.note)}</q>`:''}</span><time datetime="${esc(e.t)}">${ago(e.t)}</time></button></li>`};
+function openNew(){const L=news().slice(0,40);$('#dNew').innerHTML=`<form method="dialog"><div class="top"><div><h2>What's new</h2><p class="sub">The latest from your friends.</p></div><button type="button" data-x aria-label="Close">✕</button></div><ul class="nw">${L.map(line).join('')}</ul></form>`;$('#dNew').showModal()}
+// How closely two people rate: 100% when every shared score is equal, 20 points off for each full point apart.
+const match=(a,b)=>{const L=db.shows.map(s=>({s,a:ent(s.id,a)?.rating,b:ent(s.id,b)?.rating})).filter(x=>x.a!=null&&x.b!=null).map(x=>({...x,d:r1(Math.abs(x.a-x.b))}));
+ return{n:L.length,L,pc:L.length<3?null:Math.max(0,Math.round(100-20*L.reduce((t,x)=>t+x.d,0)/L.length))}};
 function render(){
  if(who&&!person(who))who='';f.off=f.off.filter(person);if(f.off.length>=db.people.length)f.off=[];
  const nm=p=>p.id===me?'you':p.name,join=l=>l.length<3?l.join(' and '):l.slice(0,-1).join(', ')+' and '+l.at(-1),outs=f.off.map(i=>nm(person(i))),ins=db.people.filter(p=>!f.off.includes(p.id)).map(nm);
@@ -191,6 +215,12 @@ function render(){
  const n=p=>db.shows.filter(s=>ent(s.id,p.id)?.rating!=null).length,at=$('#folk').scrollLeft;
  $('#folk').innerHTML=`<button data-p="" aria-pressed="${!who}">Everyone</button>`+db.people.map(p=>({p,n:n(p)})).sort((a,b)=>(b.p.id===me)-(a.p.id===me)||b.n-a.n||a.p.name.localeCompare(b.p.name)).map(({p,n})=>`<button data-p="${esc(p.id)}" aria-pressed="${who===p.id}" aria-label="${esc(p.id===me?'You':p.name)}, ${n} rated">${esc(p.id===me?'You':p.name)}<small>${n}</small></button>`).join('');$('#folk').scrollLeft=at;
  $('#ksel').hidden=!who||mine;$('#ksel span').textContent=P?.name||'';
+ const N=who?[]:news();$('#news').hidden=!N.length;$('#allnew').hidden=N.length<4;$('#news ul').innerHTML=N.slice(0,3).map(line).join('');
+ const mb=$('#match');mb.hidden=!who||ep||db.people.length<2;
+ if(!mb.hidden&&!mine){const m=match(me,who),by=[...m.L].sort((x,y)=>x.d-y.d||y.a+y.b-x.a-x.b),A=by[0],Z=by.at(-1),bt=x=>`<button class="link" data-new="${esc(x.s.id)}">${esc(x.s.title)}</button>`,sc=x=>x.a===x.b?'you both gave it '+an(x.a):'you '+fmt(x.a)+', '+esc(P.name)+' '+fmt(x.b);
+  mb.innerHTML=m.pc==null?`<p class="mt">Rate ${3-m.n} more of the titles ${esc(P.name)} has rated to see how well you match.</p>`:`<b>${m.pc}%</b><p>match with ${esc(P.name)}<br><span class="sub">From ${m.n} titles you have both rated</span></p><p class="mt">Most alike: ${bt(A)}, ${sc(A)}${Z.d?`<br>Furthest apart: ${bt(Z)}, ${sc(Z)}`:''}</p>`}
+ else if(!mb.hidden){const M=db.people.filter(p=>p.id!==me).map(p=>({p,...match(me,p.id)})).filter(m=>m.pc!=null).sort((a,b)=>b.pc-a.pc||b.n-a.n);mb.hidden=!M.length;
+  mb.innerHTML=`<p class="mt"><strong>Who you match with</strong></p><div class="mt">${M.map(m=>`<button data-go="${esc(m.p.id)}" aria-label="${esc(m.p.name)}, ${m.pc}% match"><span>${esc(m.p.name)}</span><i style="--w:${m.pc}%"></i><span>${m.pc}%</span></button>`).join('')}</div>`}
  $('#len').hidden=!lens;$('#len').innerHTML=[['','All TV'],['full','Series'],['mini','Miniseries']].map(([k,v])=>`<button data-l="${k}" aria-pressed="${f.len===k}">${v}</button>`).join('');
  $('#kind').innerHTML=[['','All'],['film','Movies'],['tv','TV'],...(db.eps?[['ep','Episodes']]:[])].map(([k,v])=>`<button data-k="${k}" aria-pressed="${f.kind===k}">${v}</button>`).join('');
  $('#who').textContent=person(me).name;$('#who').setAttribute('aria-label',person(me).name+', your account');
@@ -383,6 +413,8 @@ $('#dCnt').addEventListener('change',e=>{const id=e.target.dataset.c;if(!id)retu
  f.off=e.target.checked?f.off.filter(x=>x!==id):[...f.off,id];keep();render()});
 $('#dCnt').addEventListener('submit',e=>{e.preventDefault();$('#dCnt').close()});
 $('#allin').onclick=()=>{f.off=[];keep();render();$('#cnt').focus()};
+$('#allnew').onclick=openNew;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-new],[data-go]');if(!b)return;const d=$('#dNew');if(d.open)d.close();if(b.dataset.new)return openShow(b.dataset.new);who=b.dataset.go;render();$(`#folk [data-p="${who}"]`).focus();$('#whol').scrollIntoView({block:'start'})});
 $('#folk').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;who=b.dataset.p;render();$(`#folk [data-p="${who}"]`).focus()});
 $('#len').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;f.len=b.dataset.l;keep();render();$(`[data-l="${f.len}"]`).focus()});
 $('#kind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;f.kind=b.dataset.k;keep();render();$(`[data-k="${f.kind}"]`).focus()});
