@@ -213,8 +213,8 @@ function render(){
  $('#offn').hidden=!outs.length;$('#offn span').textContent=outs.length<=ins.length&&outs.length<4?'Group score without '+join(outs)+'.':ins.length<4?'Group score from '+join(ins)+' only.':'Group score without '+outs.length+' people.';
  const P=person(who),mine=who===me,has=s=>{const e=ent(s.id,who);return e&&(e.rating!=null||e.status)},score=o=>who?ent(o.s.id,who)?.rating??null:o.x.avg;
  if(f.kind==='ep'&&!db.eps)f.kind='';
- const ep=f.kind==='ep',src=ep?db.eps:db.shows,lens=f.kind==='tv'&&db.shows.some(s=>s.mini!==undefined),sits=db.shows.some(s=>s.sitcom);if(f.len==='sit'&&!sits)f.len='';
- const isK=s=>(!f.kind||(s.kind||'tv')===f.kind)&&(!lens||!f.len||(f.len==='sit'?s.sitcom:(f.len==='mini')===!!s.mini))&&(!who||has(s));
+ const ep=f.kind==='ep',src=ep?db.eps:db.shows,lens=f.kind==='tv'&&db.shows.some(s=>s.mini!==undefined),sits=db.shows.some(s=>s.sitcom&&!s.mini);if(f.len==='sit'&&!sits)f.len='';
+ const isK=s=>(!f.kind||(s.kind||'tv')===f.kind)&&(!lens||!f.len||(s.mini?'mini':s.sitcom?'sit':'full')===f.len)&&(!who||has(s));
  const n=p=>db.shows.filter(s=>ent(s.id,p.id)?.rating!=null).length,at=$('#folk').scrollLeft;
  $('#folk').innerHTML=`<button data-p="" aria-pressed="${!who}">Everyone</button>`+db.people.map(p=>({p,n:n(p)})).sort((a,b)=>(b.p.id===me)-(a.p.id===me)||b.n-a.n||a.p.name.localeCompare(b.p.name)).map(({p,n})=>`<button data-p="${esc(p.id)}" aria-pressed="${who===p.id}" aria-label="${esc(p.id===me?'You':p.name)}, ${n} rated">${esc(p.id===me?'You':p.name)}<small>${n}</small></button>`).join('');$('#folk').scrollLeft=at;
  $('#ksel').hidden=!who||mine;$('#ksel span').textContent=P?.name||'';
