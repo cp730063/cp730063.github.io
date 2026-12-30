@@ -128,7 +128,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <p style="margin:10px 0 0"><button class="link" id="bulk">Have a list? Add it all at once</button></p>
 <div class="lblr"><h2 class="lbl" id="whol">Whose list</h2><button class="link" id="cnt">Who counts</button></div><div id="folk" role="group" aria-labelledby="whol"></div>
 <p id="offn" class="sub" hidden><span></span> <button class="link" id="allin">Count everyone</button></p>
-<div class="head"><div id="kind" role="group" aria-label="Movies or TV"></div>
+<div class="head"><div id="kind" role="group" aria-label="Movies or TV"></div><div id="len" class="chips" role="group" aria-label="Series or miniseries" hidden></div>
 <label>Show me<select id="st"><option value="">Everything</option><option value="new">Not seen by you</option><option value="want">Want to watch</option><option value="watching">Watching</option><option value="finished">Finished</option><option value="dropped">Didn't finish</option></select></label>
 <label>Sort by<select id="sort"><option value="top">Top rated</option><option value="div">Most divisive</option><option value="gap">Biggest gap from IMDb</option><option value="new">Newest added</option><option value="az">Title A–Z</option></select></label></div>
 <div class="chips" id="gen" role="group" aria-label="Filter by genre"></div>
@@ -144,13 +144,13 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const STAT={want:'Want to watch',watching:'Watching',finished:'Finished',dropped:"Didn't finish"};
-const KIND={tv:'TV',film:'Movie'};
+const KIND={tv:'TV',film:'Movie'},kd=s=>s.kind==='tv'&&s.mini?'Miniseries':KIND[s.kind||'tv'];
 // The publishable key is meant to be public. The database only answers to a signed-in session.
 const API='https://hqwqzlxlmothdetigqqa.supabase.co',PUB='sb_publishable_9uw9fd5HRJfzGyJeyE4yuA_O_HyVUvd';
 const mem={},ls={get(k){try{return localStorage.getItem('popcornmags-'+k)}catch{return mem[k]??null}},set(k,v){mem[k]=v;try{v==null?localStorage.removeItem('popcornmags-'+k):localStorage.setItem('popcornmags-'+k,v)}catch{}}};
-let token=ls.get('session'),db={shows:[],people:[],entries:{}},me=null,f={kind:'',st:'',sort:'top',g:[],all:false,off:[]},cur=null,draft=null,timer;
+let token=ls.get('session'),db={shows:[],people:[],entries:{}},me=null,f={kind:'',st:'',sort:'top',g:[],all:false,off:[],len:''},cur=null,draft=null,timer;
 try{Object.assign(f,JSON.parse(ls.get('filters')||'{}'))}catch{}
-let fixing=false,who='';// whose list is showing; empty means everyone
+const noLen=s=>s.kind==='tv'&&s.mini===null;let fixing=false,who='';// whose list is showing; empty means everyone
 const keep=()=>ls.set('filters',JSON.stringify(f));
 async function post(path,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
  try{const r=await fetch(API+path,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});if(!r.ok)throw Error('http '+r.status);const d=await r.json();if(d?.error==='signed_out'){gate('Please sign in again.');throw Error('signed_out')}return d}finally{clearTimeout(t)}}
@@ -178,10 +178,12 @@ function render(){
  const nm=p=>p.id===me?'you':p.name,join=l=>l.length<3?l.join(' and '):l.slice(0,-1).join(', ')+' and '+l.at(-1),outs=f.off.map(i=>nm(person(i))),ins=db.people.filter(p=>!f.off.includes(p.id)).map(nm);
  $('#offn').hidden=!outs.length;$('#offn span').textContent=outs.length<=ins.length&&outs.length<4?'Group score without '+join(outs)+'.':ins.length<4?'Group score from '+join(ins)+' only.':'Group score without '+outs.length+' people.';
  const P=person(who),mine=who===me,has=s=>{const e=ent(s.id,who);return e&&(e.rating!=null||e.status)},score=o=>who?ent(o.s.id,who)?.rating??null:o.x.avg;
- const isK=s=>(!f.kind||(s.kind||'tv')===f.kind)&&(!who||has(s));
+ const lens=f.kind==='tv'&&db.shows.some(s=>s.mini!==undefined);
+ const isK=s=>(!f.kind||(s.kind||'tv')===f.kind)&&(!lens||!f.len||(f.len==='mini')===!!s.mini)&&(!who||has(s));
  const n=p=>db.shows.filter(s=>ent(s.id,p.id)?.rating!=null).length,at=$('#folk').scrollLeft;
  $('#folk').innerHTML=`<button data-p="" aria-pressed="${!who}">Everyone</button>`+db.people.map(p=>({p,n:n(p)})).sort((a,b)=>(b.p.id===me)-(a.p.id===me)||b.n-a.n||a.p.name.localeCompare(b.p.name)).map(({p,n})=>`<button data-p="${esc(p.id)}" aria-pressed="${who===p.id}" aria-label="${esc(p.id===me?'You':p.name)}, ${n} rated">${esc(p.id===me?'You':p.name)}<small>${n}</small></button>`).join('');$('#folk').scrollLeft=at;
  $('#ksel').hidden=!who||mine;$('#ksel span').textContent=P?.name||'';
+ $('#len').hidden=!lens;$('#len').innerHTML=[['','All TV'],['full','Series'],['mini','Miniseries']].map(([k,v])=>`<button data-l="${k}" aria-pressed="${f.len===k}">${v}</button>`).join('');
  $('#kind').innerHTML=[['','All'],['film','Movies'],['tv','TV']].map(([k,v])=>`<button data-k="${k}" aria-pressed="${f.kind===k}">${v}</button>`).join('');
  $('#who').textContent=person(me).name;$('#who').setAttribute('aria-label',person(me).name+', your account');
  const have=[...new Set(db.shows.filter(isK).flatMap(s=>s.genres))].sort();f.g=f.g.filter(g=>have.includes(g));
@@ -196,19 +198,21 @@ function render(){
   return isK(s)&&(!f.g.length||f.g[f.all?'every':'some'](g=>s.genres.includes(g)))&&inSt(e,f.st)});
  const k={top:score,div:o=>o.x.div,gap:o=>score(o)==null||o.s.imdb==null?null:Math.abs(r1(score(o)-o.s.imdb)),new:o=>o.s.at}[f.sort];
  L.sort((a,b)=>k?(k(b)??-1)-(k(a)??-1)||b.x.rs.length-a.x.rs.length||a.s.title.localeCompare(b.s.title):a.s.title.localeCompare(b.s.title));
- const gone=db.shows.filter(s=>s.imdb==null).length;if(!fixing){$('#fix').hidden=!gone;$('#fix span').textContent=gone===1?'1 title has no IMDb score.':gone+' titles have no IMDb score.'}
+ if(!fixing){const gone=db.shows.filter(s=>s.imdb==null).length,un=db.shows.filter(noLen).length;$('#fix').hidden=!gone&&!un;
+  $('#fix span').textContent=un?(un===1?'1 show is':un+' shows are')+' not marked as series or miniseries yet.':gone===1?'1 title has no IMDb score.':gone+' titles have no IMDb score.'}
  $('#count').textContent=L.length+(L.length===1?' title':' titles');
  $('#list').innerHTML=L.map(({s,x})=>{const e=ent(s.id),pe=who?ent(s.id,who):e,v=score({s,x}),gap=v!=null&&s.imdb!=null?r1(v-s.imdb):null,ex=f.sort==='div'&&x.div!=null?x.div.toFixed(1)+' apart':f.sort==='gap'&&gap!=null?Math.abs(gap).toFixed(1)+(gap<0?' below':gap>0?' above':' from')+' IMDb':pe?.status&&pe.status!=='finished'?STAT[pe.status]:'';
- return`<li><button class="poster" data-open="${esc(s.id)}" aria-label="${esc(s.title)}, ${KIND[s.kind||'tv']}, ${esc(s.year)}">${face(s)}</button><div class="score"><b>${fmt(v)}</b><div class="sub">${who?esc(mine?'You':P.name)+'<br>Group '+fmt(x.avg):'Group'}<br>IMDb ${fmt(s.imdb)}</div><button data-open="${esc(s.id)}" class="${e?.rating==null?'go':''}" aria-label="${e?.rating==null?'Rate':'Your rating '+fmt(e.rating)+', edit'} ${esc(s.title)}">${e?.rating==null?'Rate':'You '+fmt(e.rating)}</button></div>${strip(s,x)}<div class="gl"><b>${esc(s.title)}</b><br>${esc([KIND[s.kind],s.year].filter(Boolean).join(' · '))}<br>${esc(s.genres.join(', '))}${ex?`<br><b>${esc(ex)}</b>`:''}${who&&pe?.note?`<q>${esc(pe.note)}</q>`:''}</div></li>`}).join('')||`<li class="none">${who&&!db.shows.some(has)?esc(mine?'You have':P.name+' has')+' not rated or saved anything yet.':db.shows.length?'Nothing matches. Clear a filter to see more.':'Your list is empty. Search above to add the first movie or show.'}</li>`;
+ return`<li><button class="poster" data-open="${esc(s.id)}" aria-label="${esc(s.title)}, ${KIND[s.kind||'tv']}, ${esc(s.year)}">${face(s)}</button><div class="score"><b>${fmt(v)}</b><div class="sub">${who?esc(mine?'You':P.name)+'<br>Group '+fmt(x.avg):'Group'}<br>IMDb ${fmt(s.imdb)}</div><button data-open="${esc(s.id)}" class="${e?.rating==null?'go':''}" aria-label="${e?.rating==null?'Rate':'Your rating '+fmt(e.rating)+', edit'} ${esc(s.title)}">${e?.rating==null?'Rate':'You '+fmt(e.rating)}</button></div>${strip(s,x)}<div class="gl"><b>${esc(s.title)}</b><br>${esc([kd(s),s.year].filter(Boolean).join(' · '))}<br>${esc(s.genres.join(', '))}${ex?`<br><b>${esc(ex)}</b>`:''}${who&&pe?.note?`<q>${esc(pe.note)}</q>`:''}</div></li>`}).join('')||`<li class="none">${who&&!db.shows.some(has)?esc(mine?'You have':P.name+' has')+' not rated or saved anything yet.':db.shows.length?'Nothing matches. Clear a filter to see more.':'Your list is empty. Search above to add the first movie or show.'}</li>`;
 }
 function openShow(id,d){const s=db.shows.find(x=>x.id===id);if(!s)return;cur=id;const e=ent(id)||{};draft=d||{rating:e.rating??null,status:e.status||'',note:e.note||''};
  const rows=db.people.map(p=>({p,e:ent(id,p.id)})).filter(r=>r.e&&(r.e.rating!=null||r.e.status)).sort((a,b)=>(b.e.rating??0)-(a.e.rating??0));
- $('#dShow').innerHTML=`<form><div class="top"><div class="poster" aria-hidden="true">${face(s)}</div><div><h2>${esc(s.title)}</h2><p class="sub">${esc([KIND[s.kind||'tv'],s.year,s.genres.join(', '),s.imdb!=null?'IMDb '+fmt(s.imdb):''].filter(Boolean).join(' · '))}</p><p>${esc(s.about)}</p></div><button type="button" data-x aria-label="Close">✕</button></div>
+ $('#dShow').innerHTML=`<form><div class="top"><div class="poster" aria-hidden="true">${face(s)}</div><div><h2>${esc(s.title)}</h2><p class="sub">${esc([kd(s),s.year,s.genres.join(', '),s.imdb!=null?'IMDb '+fmt(s.imdb):''].filter(Boolean).join(' · '))}</p><p>${esc(s.about)}</p></div><button type="button" data-x aria-label="Close">✕</button></div>
  <div><label for="num">Your rating</label><div class="rate"><button type="button" data-d="-1" aria-label="Lower by 0.1">−</button><input id="rng" type="range" min="1" max="10" step="0.1" aria-label="Rating slider" value="${draft.rating??7}"><button type="button" data-d="1" aria-label="Raise by 0.1">+</button><input id="num" inputmode="decimal" placeholder="–" autocomplete="off" value="${draft.rating!=null?fmt(draft.rating):''}"></div><p class="err" role="alert"></p></div>
  <div class="chips" role="group" aria-label="Your status">${Object.entries(STAT).map(([k,v])=>`<button type="button" data-s="${k}" aria-pressed="${draft.status===k}">${v}</button>`).join('')}</div>
  <label>Comment (optional)<textarea id="note" rows="2" maxlength="280">${esc(draft.note)}</textarea></label>
  <div class="row"><button class="go">Save</button>${ent(id)?'<button type="button" data-clr>Remove mine</button>':''}</div>
  <ul class="ppl">${rows.map(({p,e})=>`<li><div><b>${esc(p.name)}</b> <span class="sub">${STAT[e.status]||''}</span>${e.note?`<br><span class="sub">${esc(e.note)}</span>`:''}</div><span class="num">${fmt(e.rating)}</span></li>`).join('')}</ul>
+ ${s.kind==='tv'&&s.mini!=null?`<button type="button" class="link" data-mini>${s.mini?'Not a miniseries? Change it to a series':'Is this a miniseries? Mark it as one'}</button>`:''}
  ${s.by===me?'<button type="button" class="link" data-del>Remove this from the list</button>':''}</form>`;
  if(!$('#dShow').open)$('#dShow').showModal()}
 const setR=v=>{v=r1(Math.min(10,Math.max(1,v)));draft.rating=v;$('#rng').value=v;$('#num').value=fmt(v);$('#dShow .err').textContent='';if(!draft.status)setS('finished')};
@@ -217,6 +221,9 @@ const readNum=()=>{const t=$('#num').value.trim().replace(',','.');if(!t){draft.
 $('#dShow').addEventListener('input',e=>{if(e.target.id==='rng')setR(+e.target.value);if(e.target.id==='note')draft.note=e.target.value});
 $('#dShow').addEventListener('change',e=>{if(e.target.id==='num')readNum()});
 $('#dShow').addEventListener('submit',e=>{e.preventDefault();if(!readNum())return;if(draft.rating==null&&!draft.status){$('#dShow .err').textContent='Add a rating or pick a status first.';return}write('Saved',()=>rpc('save_entry',{token,title:cur,rating:draft.rating,status:draft.status||null,note:draft.note.trim()}))});
+async function flip(id,b){const s=db.shows.find(x=>x.id===id),to=!s.mini;b.disabled=true;
+ try{const r=await rpc('set_mini',{token,title:id,mini:to,only_new:false});if(r.error)throw Error(r.error);s.mini=to;render();if(cur===id){openShow(id,draft);$('[data-mini]').focus()}say(to?'Marked as a miniseries':'Marked as a series')}
+ catch{b.disabled=false;const er=$('#dShow .err');if(er)er.textContent=OFFLINE}}
 async function write(msg,fn){const d=$('#dShow');if(d.getAttribute('aria-busy'))return;d.setAttribute('aria-busy','true');
  try{const r=await fn();if(r.error)throw Error(r.error);d.close();say(msg);await load().catch(()=>{})}
  catch(e){const er=$('#dShow .err');if(er)er.textContent=e.message==='not_yours'?'Only the person who added this can remove it.':OFFLINE}
@@ -225,12 +232,15 @@ $('#dShow').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  if(d.d)setR(draft.rating==null?+$('#rng').value:draft.rating+d.d/10);
  if(d.s)setS(draft.status===d.s?'':d.s);
  if('clr'in d)write('Your rating was removed',()=>rpc('save_entry',{token,title:id,rating:null,status:null,note:''}));
+ if('mini'in d)flip(id,b);
  if('del'in d){if(!('sure'in d)){d.sure='';b.textContent="Tap again to remove it, along with everyone's ratings";return}write('Removed',()=>rpc('remove_title',{token,title:id}))}});
 $('#dShow').addEventListener('close',()=>{if(!$('#dShow').open)cur=null});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)b.closest('dialog').close()});
+// Save TMDB's series or miniseries label, without replacing a correction.
+const tag=async(id,t)=>{if(id&&t.kind==='tv'&&t.mini!=null)try{await rpc('set_mini',{token,title:id,mini:t.mini,only_new:true})}catch{}};
 async function addShow(o){say('Adding '+o.title+'…');
  try{const d=await lookup({kind:o.kind,id:o.tmdb_id});if(d.error)throw Error(d.error);const t=d.title;
-  const r=await rpc('add_title',{token,kind:t.kind,tmdb_id:t.tmdb_id,title:t.title.slice(0,200),year:t.year,genres:t.genres,imdb:t.imdb,about:t.about,poster:t.poster});await load();
+  const r=await rpc('add_title',{token,kind:t.kind,tmdb_id:t.tmdb_id,title:t.title.slice(0,200),year:t.year,genres:t.genres,imdb:t.imdb,about:t.about,poster:t.poster});await tag(r.id,t);await load();
   say(r.existed?t.title+' was already on the list':t.title+' added'+(d.warning?', but its IMDb score could not be loaded':''));openShow(r.id)}
  catch(e){if(e.message!=='signed_out')say('Could not add '+o.title+'. Please try again.')}}
 // One search box: shows on the list open, anything else is added from the dropdown.
@@ -292,17 +302,22 @@ async function bulkFind(){const lines=$('#bt').value.split('\n').map(parseLine).
 async function bulkAdd(){const todo=rows.filter(r=>r.pick>=0),btn=$('#bgo');let done=0,ok=0,miss=0;
  const seen=new Map();for(const r of todo){const o=r.found[r.pick],k=o.kind+o.tmdb_id;if(seen.has(k))r.twin=true;else seen.set(k,1),r.twin=false}
  await pool(todo.filter(r=>!r.twin),3,async r=>{r.fail=false;const o=r.found[r.pick];try{let id=listed(o)?.id;const had=id&&ent(id);
-   if(!id){const d=await lookup({kind:o.kind,id:o.tmdb_id});if(d.error)throw 1;if(d.warning)miss++;const t=d.title,a=await rpc('add_title',{token,kind:t.kind,tmdb_id:t.tmdb_id,title:t.title.slice(0,200),year:t.year,genres:t.genres,imdb:t.imdb,about:t.about,poster:t.poster});if(!a.id)throw 1;id=a.id}
+   if(!id){const d=await lookup({kind:o.kind,id:o.tmdb_id});if(d.error)throw 1;if(d.warning)miss++;const t=d.title,a=await rpc('add_title',{token,kind:t.kind,tmdb_id:t.tmdb_id,title:t.title.slice(0,200),year:t.year,genres:t.genres,imdb:t.imdb,about:t.about,poster:t.poster});if(!a.id)throw 1;id=a.id;await tag(id,t)}
    if(!had&&(r.rating!=null||r.status)){const e=await rpc('save_entry',{token,title:id,rating:r.rating,status:r.status||'finished',note:''});if(e.error)throw 1}ok++}catch{r.fail=true}
   btn.textContent=`Adding ${++done} of ${seen.size}…`});
  if(!token)return;await load().catch(()=>{});rows=rows.filter(r=>r.fail);
  if(rows.length&&dB.open)bulkCheck();else{ls.set('list',null);dB.close();say(ok+(ok===1?' title':' titles')+' done'+(miss?', but '+miss+' could not get an IMDb score':''))}}
 // Fill in IMDb scores and genres that could not be fetched when a title was added.
-$('#fixgo').onclick=async()=>{if(fixing)return;fixing=true;const b=$('#fixgo'),L=db.shows.filter(s=>s.imdb==null);let done=0,got=0,stop='';b.disabled=true;b.textContent='Starting…';
- try{await pool(L,3,async s=>{if(stop)return;try{const d=await lookup({kind:s.kind,id:s.tmdb_id});if(d.warning==='omdb_key')stop='OMDb is not accepting the key. Check OMDB_KEY in Supabase.';else if(d.title?.imdb!=null){const r=await rpc('fill_title',{token,title:s.id,genres:d.title.genres,imdb:d.title.imdb});if(!r.error)got++}}catch(e){if(/^http/.test(e.message))stop='The site could not save the scores. Has the refresh script been run in Supabase?'}
+$('#fixgo').onclick=async()=>{if(fixing)return;fixing=true;const b=$('#fixgo'),len=db.shows.some(noLen),L=db.shows.filter(len?noLen:s=>s.imdb==null);let done=0,got=0,stop='',key=false;b.disabled=true;b.textContent='Starting…';
+ try{await pool(L,3,async s=>{if(stop)return;try{const d=await lookup({kind:s.kind,id:s.tmdb_id}),t=d.title;let ok=false;
+   if(d.warning==='omdb_key'){key=true;if(!len)stop='x'}
+   if(len&&t){if(t.mini==null)stop='The lookup in Supabase needs its update first. Paste in the new titles function and deploy it.';else ok=!(await rpc('set_mini',{token,title:s.id,mini:t.mini,only_new:true})).error}
+   if(s.imdb==null&&t?.imdb!=null)ok=!(await rpc('fill_title',{token,title:s.id,genres:t.genres,imdb:t.imdb})).error||ok;
+   if(ok)got++}catch(e){if(/^http/.test(e.message))stop='The site could not save the update. Has the script been run in Supabase?'}
   b.textContent=`Checked ${++done} of ${L.length}…`})}
  finally{fixing=false;b.disabled=false;b.textContent='Look them up'}
- if(!token)return;await load().catch(()=>{});say((got||!stop?got+(got===1?' title':' titles')+' updated. ':'')+(stop||(got<L.length?'IMDb has no score for the rest.':'')))};
+ if(key)stop='OMDb is not accepting the key. Check OMDB_KEY in Supabase.';
+ if(!token)return;await load().catch(()=>{});say((got||!stop?got+(got===1?' title':' titles')+' updated. ':'')+(stop||(got<L.length?len?'Tap again to retry the rest.':'IMDb has no score for the rest.':'')))};
 $('#bulk').onclick=()=>bulkPaste();
 dB.addEventListener('submit',async e=>{e.preventDefault();if(dB.getAttribute('aria-busy'))return;dB.setAttribute('aria-busy','true');try{await($('#bt')?bulkFind():bulkAdd())}finally{dB.removeAttribute('aria-busy')}});
 dB.addEventListener('change',e=>{const i=e.target.dataset.r;if(i==null)return;rows[i].pick=+e.target.value;$('#n'+i).textContent=rowNote(rows[i]);const n=rows.filter(r=>r.pick>=0).length;$('#bgo').textContent='Add '+n;$('#bgo').disabled=!n});
@@ -318,6 +333,7 @@ $('#dCnt').addEventListener('change',e=>{const id=e.target.dataset.c;if(!id)retu
 $('#dCnt').addEventListener('submit',e=>{e.preventDefault();$('#dCnt').close()});
 $('#allin').onclick=()=>{f.off=[];keep();render();$('#cnt').focus()};
 $('#folk').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;who=b.dataset.p;render();$(`#folk [data-p="${who}"]`).focus()});
+$('#len').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;f.len=b.dataset.l;keep();render();$(`[data-l="${f.len}"]`).focus()});
 $('#kind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;f.kind=b.dataset.k;keep();render();$(`[data-k="${f.kind}"]`).focus()});
 for(const i of['st','sort']){$('#'+i).value=f[i];$('#'+i).addEventListener('input',e=>{f[i]=e.target.value;keep();render()})}
 // Pick up friends' changes when you come back, and once a minute while the page is open.
