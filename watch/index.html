@@ -67,6 +67,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 @media(max-width:620px){.lit{grid-template-columns:1fr;padding:18px 16px 0;gap:0}.lit>div{padding-bottom:8px}.lit svg{width:min(210px,70%);margin:auto}.brand{font-size:28px;gap:9px}.brand svg{width:50px;height:50px}#who span{display:none}.head label{flex:1 1 130px}#kind{flex-basis:100%}#list{grid-template-columns:1fr 1fr;gap:30px 14px}.score{grid-template-columns:auto 1fr;gap:4px 8px}.score button{grid-column:1/-1}.top .poster{width:78px}.rate{grid-template-columns:1fr 1fr 1.4fr}.rate input[type=range]{grid-column:1/-1;grid-row:2}dialog form{padding:20px}dialog h2{font-size:36px}}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #gate{max-width:460px;margin:30px auto 60px;border-radius:10px;background:var(--bg);color:var(--ink);overflow:hidden}#gate svg{display:block;width:210px;margin:20px auto 0}#gate form{display:grid;gap:16px;padding:20px 26px 28px;border-top:3px solid var(--line2)}#gate h1{font-size:46px;margin:0}#gate p{margin:0}
+.rows li{padding:12px 0;border-top:1px solid var(--line2)}.rows select{margin-top:6px}.rows .chk{color:var(--err);font-weight:600}
 [hidden]{display:none!important}[aria-busy=true]{opacity:.6;pointer-events:none}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="dane">
@@ -119,6 +120,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <section class="in" id="gateway" hidden><div id="gate" class="paper"><svg viewBox="12 12 372 380" aria-hidden="true"><use href="#dane"/></svg><form id="gf"></form></div></section>
 <main class="in" id="app" hidden>
 <div class="find paper" style="margin-top:20px"><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="drop" aria-autocomplete="list" aria-label="Find or add a movie or show" placeholder="Find or add a movie or show" autocomplete="off"><div id="drop" role="listbox" aria-label="Matches" hidden></div></div>
+<p style="margin:10px 0 0"><button class="link" id="bulk">Have a list? Add it all at once</button></p>
 <div class="head"><div id="kind" role="group" aria-label="Movies or TV"></div>
 <label>Show me<select id="st"><option value="">Everything</option><option value="new">Not seen yet</option><option value="want">Want to watch</option><option value="watching">Watching</option><option value="finished">Finished</option></select></label>
 <label>Sort by<select id="sort"><option value="top">Top rated</option><option value="div">Most divisive</option><option value="gap">Biggest gap from IMDb</option><option value="new">Newest added</option><option value="az">Title A–Z</option></select></label></div>
@@ -128,7 +130,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <div class="key"><span>Scores run from 1 to 10</span><span><i class="pt me"></i>You</span><span><i class="pt"></i>Friends</span><span><i class="imdb"></i>IMDb</span></div>
 <p class="note">Movie and TV details and posters come from <a href="https://www.themoviedb.org" style="color:inherit">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. IMDb scores come from OMDb and are saved when a title is added.</p>
 </main>
-<dialog id="dShow" aria-label="Rate this show"></dialog><dialog id="dWho" aria-label="Your account"></dialog>
+<dialog id="dShow" aria-label="Rate this show"></dialog><dialog id="dBulk" aria-label="Add a list"></dialog><dialog id="dWho" aria-label="Your account"></dialog>
 <div id="toast" role="status" hidden><span></span></div>
 <script>{
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -242,6 +244,44 @@ $('#gf').addEventListener('submit',async e=>{e.preventDefault();const g=$('#gf')
  catch{er.textContent=OFFLINE}finally{g.removeAttribute('aria-busy')}});
 $('#who').onclick=()=>{$('#dWho').innerHTML=`<form><div class="top"><div><h2>${esc(person(me).name)}</h2><p class="sub">You are signed in on this device.</p></div><button type="button" data-x aria-label="Close">✕</button></div><button type="button" class="go" id="out">Sign out</button></form>`;$('#dWho').showModal()};
 $('#dWho').addEventListener('click',e=>{if(e.target.id==='out'){const t=token;gate();rpc('sign_out',{token:t}).catch(()=>{})}});
+// Add a list: paste, check the matches, add them all.
+function parseLine(l){let t=l.trim().replace(/^(?:[-*•]\s+|\d{1,3}[.)]\s+)/,'').trim(),o={rating:null,status:null,year:null,kind:null},m;
+ for(let go=true;go;){go=false;
+  if(!o.status&&(m=t.match(/\s*[-–—:,(]\s*(want to watch|want|watchlist|watching|finished|watched|seen)\)?$/i))){const w=m[1].toLowerCase();o.status=w.startsWith('want')||w==='watchlist'?'want':w==='watching'?'watching':'finished';go=true}
+  else if(o.rating==null&&(m=t.match(/(?:\s*[-–—:,(]\s*|\s+)(\d{1,2}(?:[.,]\d+)?)\s*\/\s*10\)?$/)||t.match(/(?:\s+[-–—]\s*|\s*[:,(]\s*|\s+)(\d{1,2}[.,]\d+)\)?$/)||t.match(/(?:\s+[-–—]\s*|\s*[:,(]\s*)(\d{1,2})\)?$/))&&+m[1].replace(',','.')>=1&&+m[1].replace(',','.')<=10){o.rating=r1(+m[1].replace(',','.'));go=true}
+  else if(!o.year&&(m=t.match(/\s*\(((?:19|20)\d\d)\)$/))){o.year=+m[1];go=true}
+  else if(!o.kind&&(m=t.match(/\s*\((tv|tv show|show|series|movie|film)\)$/i))){o.kind=/movie|film/i.test(m[1])?'film':'tv';go=true}
+  if(go)t=t.slice(0,m.index).trim()}
+ return t?{...o,title:t}:null}
+let rows=[];
+const dB=$('#dBulk'),bHead=x=>`<div class="top"><div><h2>Add a list</h2><p class="sub">${x}</p></div><button type="button" data-x aria-label="Close">✕</button></div>`;
+const same=(a,b)=>norm(a).replace(/[^\p{L}\p{N}]/gu,'')===norm(b).replace(/[^\p{L}\p{N}]/gu,''),listed=o=>o&&db.shows.find(s=>s.kind===o.kind&&s.tmdb_id===o.tmdb_id);
+function bulkPaste(msg=''){rows=[];dB.innerHTML=`<form>${bHead('One title per line. You can add a year, a rating or a status.')}<label>Your list<textarea id="bt" rows="9" placeholder="Severance 8.7&#10;Fargo (TV) - 9&#10;Dune (2021)&#10;Andor - want to watch">${esc(ls.get('list')||'')}</textarea></label><p class="err" role="alert">${esc(msg)}</p><button class="go">Find matches</button></form>`;if(!dB.open)dB.showModal()}
+const rowNote=r=>{const o=r.found[r.pick],on=listed(o),mine=on&&ent(on.id);if(!o)return'';const w=[r.rating!=null?'rating '+fmt(r.rating):'',r.status?STAT[r.status].toLowerCase():''].filter(Boolean).join(', ');
+ return(on?'Already on the list. ':'')+(w?(mine?'Keeping what you saved before.':'Will save: '+w+'.'):'')};
+function bulkCheck(){const n=rows.filter(r=>r.pick>=0).length,c=rows.filter(r=>r.check).length;
+ dB.innerHTML=`<form>${bHead(c?`Check the ${c===1?'one':c} marked in red, then add them.`:'Look these over, then add them.')}<ul class="rows">${rows.map((r,i)=>`<li><label for="r${i}">${esc(r.title)}</label>${r.fail?'<span class="sub chk">Could not be added. Try again.</span>':r.check?`<span class="sub chk">${r.found.length?'Is this the right one?':r.error?'Search failed. Go back and try again.':'No match found. Check the spelling.'}</span>`:''}${r.found.length?`<select id="r${i}" data-r="${i}">${r.found.map((o,j)=>`<option value="${j}" ${j===r.pick?'selected':''}>${esc([o.title,KIND[o.kind],o.year].filter(Boolean).join(' · '))}</option>`).join('')}<option value="-1" ${r.pick<0?'selected':''}>Skip this one</option></select>`:''}<span class="sub" id="n${i}">${esc(rowNote(r))}</span></li>`).join('')}</ul><p class="err" role="status"></p><div class="row"><button class="go" id="bgo" ${n?'':'disabled'}>Add ${n}</button><button type="button" id="bback">Back to list</button></div></form>`}
+async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length&&token){const k=i++;await fn(items[k])}}))}
+async function bulkFind(){const lines=$('#bt').value.split('\n').map(parseLine).filter(Boolean);ls.set('list',$('#bt').value);const er=$('#dBulk .err');
+ if(!lines.length)return er.textContent='Paste at least one title.';if(lines.length>100)return er.textContent='That is '+lines.length+' titles. Paste up to 100 at a time.';
+ const btn=$('#dBulk .go');let done=0;
+ await pool(lines,4,async r=>{r.found=[];r.pick=-1;r.check=true;try{const d=await lookup({q:r.title});if(d.error)throw Error(d.error);
+   const sc=o=>(r.kind&&o.kind===r.kind?4:0)+(r.year&&o.year===r.year?4:0)+(same(o.title,r.title)?2:0);r.found=d.results.map((o,i)=>({o,i})).sort((a,b)=>sc(b.o)-sc(a.o)||a.i-b.i).map(x=>x.o);
+   if(r.found.length){r.pick=0;const top=r.found[0];r.check=!same(top.title,r.title)||(r.kind&&top.kind!==r.kind)||(r.year&&top.year!==r.year)||r.found.filter(o=>sc(o)===sc(top)).length>1}}catch{r.error=true}
+  btn.textContent=`Looking up ${++done} of ${lines.length}…`});
+ if(!token||!dB.open)return;rows=lines;bulkCheck()}
+async function bulkAdd(){const todo=rows.filter(r=>r.pick>=0),btn=$('#bgo');let done=0,ok=0;
+ const seen=new Map();for(const r of todo){const o=r.found[r.pick],k=o.kind+o.tmdb_id;if(seen.has(k))r.twin=true;else seen.set(k,1),r.twin=false}
+ await pool(todo.filter(r=>!r.twin),3,async r=>{r.fail=false;const o=r.found[r.pick];try{let id=listed(o)?.id;const had=id&&ent(id);
+   if(!id){const d=await lookup({kind:o.kind,id:o.tmdb_id});if(d.error)throw 1;const t=d.title,a=await rpc('add_title',{token,kind:t.kind,tmdb_id:t.tmdb_id,title:t.title.slice(0,200),year:t.year,genres:t.genres,imdb:t.imdb,about:t.about,poster:t.poster});if(!a.id)throw 1;id=a.id}
+   if(!had&&(r.rating!=null||r.status)){const e=await rpc('save_entry',{token,title:id,rating:r.rating,status:r.status||'finished',note:''});if(e.error)throw 1}ok++}catch{r.fail=true}
+  btn.textContent=`Adding ${++done} of ${seen.size}…`});
+ if(!token)return;await load().catch(()=>{});rows=rows.filter(r=>r.fail);
+ if(rows.length&&dB.open)bulkCheck();else{ls.set('list',null);dB.close();say(ok+(ok===1?' title':' titles')+' done')}}
+$('#bulk').onclick=()=>bulkPaste();
+dB.addEventListener('submit',async e=>{e.preventDefault();if(dB.getAttribute('aria-busy'))return;dB.setAttribute('aria-busy','true');try{await($('#bt')?bulkFind():bulkAdd())}finally{dB.removeAttribute('aria-busy')}});
+dB.addEventListener('change',e=>{const i=e.target.dataset.r;if(i==null)return;rows[i].pick=+e.target.value;$('#n'+i).textContent=rowNote(rows[i]);const n=rows.filter(r=>r.pick>=0).length;$('#bgo').textContent='Add '+n;$('#bgo').disabled=!n});
+dB.addEventListener('click',e=>{if(e.target.id==='bback')bulkPaste()});
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openShow(b.dataset.open)});
 $('#gen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;if(g)f.g=f.g.includes(g)?f.g.filter(x=>x!==g):[...f.g,g];else if('all'in b.dataset)f.all=!f.all;else f.g=[];keep();render();(g&&$(`[data-g="${g}"]`)||$('#gen button')).focus()});
 $('#kind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;f.kind=b.dataset.k;keep();render();$(`[data-k="${f.kind}"]`).focus()});
