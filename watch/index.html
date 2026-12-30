@@ -129,6 +129,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <label>Sort by<select id="sort"><option value="top">Top rated</option><option value="div">Most divisive</option><option value="gap">Biggest gap from IMDb</option><option value="new">Newest added</option><option value="az">Title A–Z</option></select></label></div>
 <div class="chips" id="gen" role="group" aria-label="Filter by genre"></div>
 <p id="count" aria-live="polite"></p>
+<p id="fix" class="sub" hidden><span></span> <button class="link" id="fixgo">Look them up</button></p>
 <ul id="list"></ul>
 <div class="key"><span>Scores run from 1 to 10</span><span><i class="pt me"></i>You</span><span id="ksel" hidden><i class="pt sel"></i><span></span></span><span><i class="pt"></i>Friends</span><span><i class="imdb"></i>IMDb</span></div>
 <p class="note">Movie and TV details and posters come from <a href="https://www.themoviedb.org" style="color:inherit">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. IMDb scores come from OMDb and are saved when a title is added.</p>
@@ -145,7 +146,7 @@ const API='https://hqwqzlxlmothdetigqqa.supabase.co',PUB='sb_publishable_9uw9fd5
 const mem={},ls={get(k){try{return localStorage.getItem('popcornmags-'+k)}catch{return mem[k]??null}},set(k,v){mem[k]=v;try{v==null?localStorage.removeItem('popcornmags-'+k):localStorage.setItem('popcornmags-'+k,v)}catch{}}};
 let token=ls.get('session'),db={shows:[],people:[],entries:{}},me=null,f={kind:'',st:'',sort:'top',g:[],all:false},cur=null,draft=null,timer;
 try{Object.assign(f,JSON.parse(ls.get('filters')||'{}'))}catch{}
-let who='';// whose list is showing; empty means everyone
+let fixing=false,who='';// whose list is showing; empty means everyone
 const keep=()=>ls.set('filters',JSON.stringify(f));
 async function post(path,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
  try{const r=await fetch(API+path,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});if(!r.ok)throw Error('http '+r.status);const d=await r.json();if(d?.error==='signed_out'){gate('Please sign in again.');throw Error('signed_out')}return d}finally{clearTimeout(t)}}
@@ -189,6 +190,7 @@ function render(){
   return isK(s)&&(!f.g.length||f.g[f.all?'every':'some'](g=>s.genres.includes(g)))&&inSt(e,f.st)});
  const k={top:score,div:o=>o.x.div,gap:o=>score(o)==null||o.s.imdb==null?null:Math.abs(r1(score(o)-o.s.imdb)),new:o=>o.s.at}[f.sort];
  L.sort((a,b)=>k?(k(b)??-1)-(k(a)??-1)||b.x.rs.length-a.x.rs.length||a.s.title.localeCompare(b.s.title):a.s.title.localeCompare(b.s.title));
+ const gone=db.shows.filter(s=>s.imdb==null).length;if(!fixing){$('#fix').hidden=!gone;$('#fix span').textContent=gone===1?'1 title has no IMDb score.':gone+' titles have no IMDb score.'}
  $('#count').textContent=L.length+(L.length===1?' title':' titles');
  $('#list').innerHTML=L.map(({s,x})=>{const e=ent(s.id),pe=who?ent(s.id,who):e,v=score({s,x}),gap=v!=null&&s.imdb!=null?r1(v-s.imdb):null,ex=f.sort==='div'&&x.div!=null?x.div.toFixed(1)+' apart':f.sort==='gap'&&gap!=null?Math.abs(gap).toFixed(1)+(gap<0?' below':gap>0?' above':' from')+' IMDb':pe?.status&&pe.status!=='finished'?STAT[pe.status]:'';
  return`<li><button class="poster" data-open="${esc(s.id)}" aria-label="${esc(s.title)}, ${KIND[s.kind||'tv']}, ${esc(s.year)}">${face(s)}</button><div class="score"><b>${fmt(v)}</b><div class="sub">${who?esc(mine?'You':P.name)+'<br>Group '+fmt(x.avg):'Group'}<br>IMDb ${fmt(s.imdb)}</div><button data-open="${esc(s.id)}" class="${e?.rating==null?'go':''}" aria-label="${e?.rating==null?'Rate':'Your rating '+fmt(e.rating)+', edit'} ${esc(s.title)}">${e?.rating==null?'Rate':'You '+fmt(e.rating)}</button></div>${strip(s,x)}<div class="gl"><b>${esc(s.title)}</b><br>${esc([KIND[s.kind],s.year].filter(Boolean).join(' · '))}<br>${esc(s.genres.join(', '))}${ex?`<br><b>${esc(ex)}</b>`:''}${who&&pe?.note?`<q>${esc(pe.note)}</q>`:''}</div></li>`}).join('')||`<li class="none">${who&&!db.shows.some(has)?esc(mine?'You have':P.name+' has')+' not rated or saved anything yet.':db.shows.length?'Nothing matches. Clear a filter to see more.':'Your list is empty. Search above to add the first movie or show.'}</li>`;
@@ -281,14 +283,20 @@ async function bulkFind(){const lines=$('#bt').value.split('\n').map(parseLine).
    if(r.found.length){r.pick=0;const top=r.found[0];r.check=!same(top.title,r.title)||(r.kind&&top.kind!==r.kind)||(r.year&&top.year!==r.year)||r.found.filter(o=>sc(o)===sc(top)).length>1}}catch{r.error=true}
   btn.textContent=`Looking up ${++done} of ${lines.length}…`});
  if(!token||!dB.open)return;rows=lines;bulkCheck()}
-async function bulkAdd(){const todo=rows.filter(r=>r.pick>=0),btn=$('#bgo');let done=0,ok=0;
+async function bulkAdd(){const todo=rows.filter(r=>r.pick>=0),btn=$('#bgo');let done=0,ok=0,miss=0;
  const seen=new Map();for(const r of todo){const o=r.found[r.pick],k=o.kind+o.tmdb_id;if(seen.has(k))r.twin=true;else seen.set(k,1),r.twin=false}
  await pool(todo.filter(r=>!r.twin),3,async r=>{r.fail=false;const o=r.found[r.pick];try{let id=listed(o)?.id;const had=id&&ent(id);
-   if(!id){const d=await lookup({kind:o.kind,id:o.tmdb_id});if(d.error)throw 1;const t=d.title,a=await rpc('add_title',{token,kind:t.kind,tmdb_id:t.tmdb_id,title:t.title.slice(0,200),year:t.year,genres:t.genres,imdb:t.imdb,about:t.about,poster:t.poster});if(!a.id)throw 1;id=a.id}
+   if(!id){const d=await lookup({kind:o.kind,id:o.tmdb_id});if(d.error)throw 1;if(d.warning)miss++;const t=d.title,a=await rpc('add_title',{token,kind:t.kind,tmdb_id:t.tmdb_id,title:t.title.slice(0,200),year:t.year,genres:t.genres,imdb:t.imdb,about:t.about,poster:t.poster});if(!a.id)throw 1;id=a.id}
    if(!had&&(r.rating!=null||r.status)){const e=await rpc('save_entry',{token,title:id,rating:r.rating,status:r.status||'finished',note:''});if(e.error)throw 1}ok++}catch{r.fail=true}
   btn.textContent=`Adding ${++done} of ${seen.size}…`});
  if(!token)return;await load().catch(()=>{});rows=rows.filter(r=>r.fail);
- if(rows.length&&dB.open)bulkCheck();else{ls.set('list',null);dB.close();say(ok+(ok===1?' title':' titles')+' done')}}
+ if(rows.length&&dB.open)bulkCheck();else{ls.set('list',null);dB.close();say(ok+(ok===1?' title':' titles')+' done'+(miss?', but '+miss+' could not get an IMDb score':''))}}
+// Fill in IMDb scores and genres that could not be fetched when a title was added.
+$('#fixgo').onclick=async()=>{if(fixing)return;fixing=true;const b=$('#fixgo'),L=db.shows.filter(s=>s.imdb==null);let done=0,got=0,stop='';b.disabled=true;b.textContent='Starting…';
+ try{await pool(L,3,async s=>{if(stop)return;try{const d=await lookup({kind:s.kind,id:s.tmdb_id});if(d.warning==='omdb_key')stop='OMDb is not accepting the key. Check OMDB_KEY in Supabase.';else if(d.title?.imdb!=null){const r=await rpc('fill_title',{token,title:s.id,genres:d.title.genres,imdb:d.title.imdb});if(!r.error)got++}}catch(e){if(/^http/.test(e.message))stop='The site could not save the scores. Has the refresh script been run in Supabase?'}
+  b.textContent=`Checked ${++done} of ${L.length}…`})}
+ finally{fixing=false;b.disabled=false;b.textContent='Look them up'}
+ if(!token)return;await load().catch(()=>{});say((got||!stop?got+(got===1?' title':' titles')+' updated. ':'')+(stop||(got<L.length?'IMDb has no score for the rest.':'')))};
 $('#bulk').onclick=()=>bulkPaste();
 dB.addEventListener('submit',async e=>{e.preventDefault();if(dB.getAttribute('aria-busy'))return;dB.setAttribute('aria-busy','true');try{await($('#bt')?bulkFind():bulkAdd())}finally{dB.removeAttribute('aria-busy')}});
 dB.addEventListener('change',e=>{const i=e.target.dataset.r;if(i==null)return;rows[i].pick=+e.target.value;$('#n'+i).textContent=rowNote(rows[i]);const n=rows.filter(r=>r.pick>=0).length;$('#bgo').textContent='Add '+n;$('#bgo').disabled=!n});
