@@ -153,7 +153,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <div id="toast" role="status" hidden><span></span></div>
 <script>{
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[‘’]/g,"'").trim().toLowerCase();
 const STAT={want:'Want to watch',watching:'Watching',finished:'Finished',dropped:"Didn't finish"};
 const KIND={tv:'TV',film:'Movie'},kd=s=>s.kind==='tv'&&s.mini?'Miniseries':s.kind==='tv'&&s.sitcom?'Sitcom':KIND[s.kind||'tv'];
 // The publishable key is meant to be public. The database only answers to a signed-in session.
@@ -263,7 +263,7 @@ const eErr=m=>{const e=$('#dEp .err');if(e)e.textContent=m||''},opt=(L,v,l)=>L.m
 function openEp(x,show){ed={show:x?.show||show||null,x:x||null,season:x?.season??null,episode:x?.episode??null,name:x?.title||'',rating:null,note:''};const tv=db.shows.filter(s=>s.kind==='tv').sort((a,b)=>a.title.localeCompare(b.title)),
  R=x?db.people.map(p=>({p,e:ent(x.id,p.id)})).filter(r=>r.e).sort((a,b)=>b.e.rating-a.e.rating):[];
  dE.innerHTML=`<form><div class="top">${ed.show?`<div class="poster" aria-hidden="true">${face(ed.show)}</div>`:''}<div><h2>${x?esc(x.title):'Add an episode'}</h2><p class="sub">${ed.show?esc(ed.show.title)+(x?' · '+epc(x):''):'Pick a show from the list, then the episode.'}</p></div><button type="button" data-x aria-label="Close">✕</button></div>
- ${x?'':`${ed.show?'':`<label>Show<select id="ew"><option value="">Choose a show</option>${opt(tv,s=>s.id,s=>s.title)}</select></label>`}<label>Season<select id="es" disabled><option value="">Season</option></select></label><label>Episode<select id="ee" disabled><option value="">Episode</option></select></label>`}
+ ${x?'':`${ed.show?'':`<label>Show<select id="ew"><option value="">Choose a show</option>${opt(tv,s=>s.id,s=>s.title)}</select></label>`}<div><label for="ef">Search by episode name</label><input id="ef" type="search" autocomplete="off" enterkeyhint="search" ${ed.show?'':'disabled'}><p id="en2" class="sub" role="status"></p><div id="el" class="epl"></div></div><label>Season<select id="es" disabled><option value="">Season</option></select></label><label>Episode<select id="ee" disabled><option value="">Episode</option></select></label>`}
  <div><label for="en">Your rating</label><div class="rate"><button type="button" data-d="-1" aria-label="Lower by 0.1">−</button><input id="er" type="range" min="1" max="10" step="0.1" value="7" aria-label="Rating slider"><button type="button" data-d="1" aria-label="Raise by 0.1">+</button><input id="en" inputmode="decimal" placeholder="–" autocomplete="off"></div></div>
  <label>Comment (optional)<textarea id="et" rows="2" maxlength="280"></textarea></label><p class="err" role="alert"></p>
  <div class="row"><button class="go">Save</button><button type="button" data-clr hidden>Remove mine</button></div>
@@ -278,18 +278,38 @@ async function epFetch(el,l,ask,key,pick,name){const n=++epn;epReset(el,'Loading
  try{const d=await lookup({kind:'tv',id:ed.show.tmdb_id,...ask});if(n!==epn||!dE.open)return;epReset(el,l);if(d.error)throw Error(d.error);if(!d[key])return eErr(NEWFN);if(!d[key].length)return eErr('No episodes found for this one.');
   el.innerHTML+=opt(d[key],x=>x.n,name);el.disabled=false;pick(d[key])}catch(e){if(n===epn&&dE.open){epReset(el,l);eErr(OFFLINE)}}}
 const epSeasons=()=>{ed.season=ed.episode=null;epReset($('#ee'),'Episode');return epFetch($('#es'),'Choose a season',{seasons:true},'seasons',L=>{if(L.length===1){$('#es').value=L[0].n;ed.season=L[0].n;epEps()}},x=>x.name)};
+// Search by name needs every season, so fetch them once per show and keep them.
+const epAll=new Map();
+function epEvery(show,tell){if(epAll.has(show.id))return epAll.get(show.id);
+ const job=(async()=>{const d=await lookup({kind:'tv',id:show.tmdb_id,seasons:true});if(d.error||!d.seasons)throw Error('seasons');let bad=0,done=0;const E=[];
+  await pool(d.seasons,4,async z=>{for(let k=0;k<2;k++)try{const r=await lookup({kind:'tv',id:show.tmdb_id,season:z.n});if(!r.episodes)throw 1;E.push(...r.episodes.map(x=>({...x,z:z.n})));break}catch{if(k)bad++}tell(++done,d.seasons.length)});
+  if(bad)epAll.delete(show.id);E.sort((a,b)=>(a.z||1e9)-(b.z||1e9)||a.n-b.n);return{seasons:d.seasons,E,bad}})();
+ epAll.set(show.id,job);job.catch(()=>epAll.delete(show.id));return job}
+let found=[];
+async function epFind(){const E=ed,show=ed.show,note=m=>{if(ed===E&&ed.show===show&&$('#en2'))$('#en2').textContent=m},v=()=>norm($('#ef')?.value||'');$('#el').innerHTML='';found=[];if(!v()||!show)return note('');
+ if(!epAll.has(show.id)||!epAll.get(show.id).ready)note('Loading episodes…');
+ try{const job=epEvery(show,(a,b)=>{if(b>3&&v())note(`Loading episodes, ${a} of ${b} seasons…`)}),d=await job;job.ready=true;if(ed!==E||ed.show!==show||!dE.open)return;const w=v();if(!w)return note('');
+  const L=d.E.filter(x=>norm(x.name).includes(w)).sort((a,b)=>norm(b.name).startsWith(w)-norm(a.name).startsWith(w));found=L.slice(0,8).map(x=>({...x,d}));
+  $('#el').innerHTML=found.map((x,i)=>`<button type="button" data-hit="${i}"><span>${esc(x.name)}</span><span class="sub">S${x.z} E${x.n}</span></button>`).join('');
+  note((L.length>8?`Showing 8 of ${L.length}. Keep typing to narrow it down.`:L.length?'':'No episode by that name.')+(d.bad?' Some seasons did not load.':''))}
+ catch{note('Episodes could not be loaded. Try again.')}}
+function epHit(i){const x=found[i];if(!x)return;epn++;const fill=(el,l,L,v,n)=>{epReset(el,l);el.innerHTML+=opt(L,x=>x.n,n);el.disabled=false;el.value=v};
+ ed.season=x.z;ed.list=x.d.E.filter(y=>y.z===x.z);fill($('#es'),'Choose a season',x.d.seasons,x.z,y=>y.name);fill($('#ee'),'Choose an episode',ed.list,x.n,y=>y.n+'. '+y.name);
+ $('#ef').value=x.name;$('#el').innerHTML='';$('#en2').textContent='';found=[];epPick(x.n);$('#en').focus({preventScroll:true})}
+const epPick=n=>{ed.episode=n;ed.name=ed.list?.find(x=>x.n===n)?.name||'';const x=db.eps.find(x=>x.title_id===ed.show.id&&x.season===ed.season&&x.episode===n),had=ed.x;ed.x=x||null;if(x&&ent(x.id)||had&&ent(had.id))epMine(x);eErr()};
 const epEps=()=>{ed.episode=null;return epFetch($('#ee'),'Choose an episode',{season:ed.season},'episodes',L=>ed.list=L,x=>x.n+'. '+x.name)};
-dE.addEventListener('input',e=>{if(e.target.id==='er')epR(+e.target.value)});
+dE.addEventListener('input',e=>{if(e.target.id==='er')epR(+e.target.value);if(e.target.id==='ef')epFind()});
 dE.addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='en')epRead();
- if(i==='ew'){epn++;ed.show=db.shows.find(s=>s.id===v)||null;epReset($('#es'),'Season');epReset($('#ee'),'Episode');ed.season=ed.episode=null;if(ed.show)epSeasons()}
+ if(i==='ew'){epn++;ed.show=db.shows.find(s=>s.id===v)||null;epReset($('#es'),'Season');epReset($('#ee'),'Episode');ed.season=ed.episode=null;$('#ef').disabled=!ed.show;$('#ef').value='';$('#el').innerHTML='';$('#en2').textContent='';found=[];if(ed.show)epSeasons()}
  if(i==='es'){epn++;ed.season=v===''?null:+v;ed.episode=null;epReset($('#ee'),'Episode');if(v!=='')epEps()}
- if(i==='ee'){ed.episode=v===''?null:+v;ed.name=ed.list?.find(x=>x.n===ed.episode)?.name||'';const x=db.eps.find(x=>x.title_id===ed.show.id&&x.season===ed.season&&x.episode===ed.episode),had=ed.x;ed.x=x||null;if(x&&ent(x.id)||had&&ent(had.id))epMine(x);eErr()}});
+ if(i==='ee')epPick(v===''?null:+v)});
+dE.addEventListener('keydown',e=>{if(e.target.id==='ef'&&e.key==='Enter'){e.preventDefault();epHit(0)}});
 async function epSave(rating){if(dE.getAttribute('aria-busy'))return;dE.setAttribute('aria-busy','true');const E=ed;
  try{const r=await rpc('save_episode',{token,title:E.show.id,season:E.season,episode:E.episode,name:E.name,rating,note:$('#et').value.trim()});if(r.error)throw Error(r.error);
   dE.close();say(rating==null?'Your rating was removed':'Saved');await load().catch(()=>{});const s=cur&&db.shows.find(s=>s.id===cur);if(s&&$('#dShow').open)$('#epl').innerHTML=epList(s)}
  catch{eErr(OFFLINE)}finally{dE.removeAttribute('aria-busy')}}
 dE.addEventListener('submit',e=>{e.preventDefault();if(!epRead())return;if(ed.episode==null||!ed.show)return eErr('Pick an episode first.');if(ed.rating==null)return eErr('Add a rating first.');epSave(ed.rating)});
-dE.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)epR(ed.rating==null?+$('#er').value:ed.rating+b.dataset.d/10);if('clr'in b.dataset)epSave(null)});
+dE.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)epR(ed.rating==null?+$('#er').value:ed.rating+b.dataset.d/10);if('clr'in b.dataset)epSave(null);if(b.dataset.hit)epHit(+b.dataset.hit)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ep],[data-epadd]');if(!b)return;if(b.dataset.ep)openEp(db.eps.find(x=>x.id===b.dataset.ep));else openEp(null,b.closest('#dShow')&&db.shows.find(s=>s.id===cur))});
 function openShow(id,d){const s=db.shows.find(x=>x.id===id);if(!s)return;cur=id;const e=ent(id)||{};draft=d||{rating:e.rating??null,status:e.status||'',note:e.note||''};
  const rows=db.people.map(p=>({p,e:ent(id,p.id)})).filter(r=>r.e&&(r.e.rating!=null||r.e.status)).sort((a,b)=>(b.e.rating??0)-(a.e.rating??0));
@@ -338,12 +358,12 @@ const shut=()=>{drop.hidden=true;q.setAttribute('aria-expanded','false');q.remov
 const mark=()=>{[...drop.querySelectorAll('[role=option]')].forEach((o,i)=>{o.setAttribute('aria-selected',i===hi);if(i===hi)o.scrollIntoView({block:'nearest'})});if(opts.length)q.setAttribute('aria-activedescendant','o'+hi);else q.removeAttribute('aria-activedescendant')};
 let far=[],asked='',wait,note='';
 function look(){const v=norm(q.value);if(!v)return shut();const rank=(a,b)=>norm(b.title).startsWith(v)-norm(a.title).startsWith(v);
- const mine=db.shows.filter(s=>norm(s.title).includes(v)).sort(rank),on=o=>db.shows.find(s=>s.kind===o.kind&&s.tmdb_id===o.tmdb_id);
+ const mine=db.shows.filter(s=>norm(s.title).includes(v)).sort(rank),eps=(db.eps||[]).filter(x=>norm(x.title).includes(v)).sort(rank).slice(0,3),on=o=>db.shows.find(s=>s.kind===o.kind&&s.tmdb_id===o.tmdb_id);
  if(asked!==v){far=[];asked=v;note='Searching…';clearTimeout(wait);wait=setTimeout(async()=>{const mineNow=v;let d;try{d=await lookup({q:v})}catch{d={error:1}}if(asked!==mineNow||norm(q.value)!==v)return;far=d.results||[];note=d.error?'Search is not working right now.':far.length?'':'No match found.';if(d.error)asked='';if(!drop.hidden)draw()},300)}
- const draw=()=>{const keepHi=opts[hi]&&opts[hi].s;opts=[...mine.map(s=>({s,on:1})),...far.filter(o=>!mine.some(s=>s.kind===o.kind&&s.tmdb_id===o.tmdb_id)).map(o=>on(o)?{s:on(o),on:1}:{s:o})].slice(0,9);hi=Math.max(0,opts.findIndex(o=>o.s===keepHi));
- drop.innerHTML=opts.map(({s,on},i)=>`<div role="option" id="o${i}" data-i="${i}"><span><b>${esc(s.title)}</b><br><span class="sub">${esc([KIND[s.kind],s.year].filter(Boolean).join(' · '))}</span></span><em>${on?'On your list':'+ Add'}</em></div>`).join('')+(note&&!(opts.length&&note==='No match found.')?`<p>${note}</p>`:'');mark()};
+ const draw=()=>{const keepHi=opts[hi]&&opts[hi].s;opts=[...mine.slice(0,eps.length?6:9).map(s=>({s,on:1})),...eps.map(s=>({s,on:1})),...far.filter(o=>!mine.some(s=>s.kind===o.kind&&s.tmdb_id===o.tmdb_id)).map(o=>on(o)?{s:on(o),on:1}:{s:o})].slice(0,9+eps.length);hi=Math.max(0,opts.findIndex(o=>o.s===keepHi));
+ drop.innerHTML=opts.map(({s,on},i)=>`<div role="option" id="o${i}" data-i="${i}"><span><b>${esc(s.title)}</b><br><span class="sub">${s.kind==='ep'?esc(s.show.title)+' · '+epc(s):esc([KIND[s.kind],s.year].filter(Boolean).join(' · '))}</span></span><em>${s.kind==='ep'?'Episode':on?'On your list':'+ Add'}</em></div>`).join('')+(note&&!(opts.length&&note==='No match found.')?`<p>${note}</p>`:'');mark()};
  hi=0;opts=[];draw();drop.hidden=false;q.setAttribute('aria-expanded','true')}
-const pick=i=>{const o=opts[i];if(!o)return;q.value='';shut();o.on?openShow(o.s.id):addShow(o.s)};
+const pick=i=>{const o=opts[i];if(!o)return;q.value='';shut();o.s.kind==='ep'?openEp(o.s):o.on?openShow(o.s.id):addShow(o.s)};
 q.addEventListener('input',look);q.addEventListener('focus',look);q.addEventListener('blur',shut);
 q.addEventListener('keydown',e=>{if(drop.hidden)return;const n=opts.length;if(e.key==='ArrowDown'&&n)hi=(hi+1)%n;else if(e.key==='ArrowUp'&&n)hi=(hi+n-1)%n;else if(e.key==='Enter')return e.preventDefault(),pick(hi);else if(e.key==='Escape')return shut();else return;e.preventDefault();mark()});
 drop.addEventListener('mousedown',e=>e.preventDefault());drop.addEventListener('click',e=>{const o=e.target.closest('[data-i]');if(o)pick(+o.dataset.i)});
