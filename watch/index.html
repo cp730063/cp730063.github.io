@@ -67,6 +67,8 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 @media(max-width:620px){.lit{grid-template-columns:1fr;padding:18px 16px 0;gap:0}.lit>div{padding-bottom:8px}.lit svg{width:min(210px,70%);margin:auto}.brand{font-size:28px;gap:9px}.brand svg{width:50px;height:50px}#who span{display:none}.head label{flex:1 1 130px}#kind{flex-basis:100%}#list{grid-template-columns:1fr 1fr;gap:30px 14px}.score{grid-template-columns:auto 1fr;gap:4px 8px}.score button{grid-column:1/-1}.top .poster{width:78px}.rate{grid-template-columns:1fr 1fr 1.4fr}.rate input[type=range]{grid-column:1/-1;grid-row:2}dialog form{padding:20px}dialog h2{font-size:36px}}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #gate{max-width:460px;margin:30px auto 60px;border-radius:10px;background:var(--bg);color:var(--ink);overflow:hidden}#gate svg{display:block;width:210px;margin:20px auto 0}#gate form{display:grid;gap:16px;padding:20px 26px 28px;border-top:3px solid var(--line2)}#gate h1{font-size:46px;margin:0}#gate p{margin:0}
+.lbl{font-size:14px;font-weight:600;margin:26px 0 8px}#folk{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 8px;margin:0 -4px}#folk button{flex:none;border-radius:22px;padding:6px 16px}#folk small{font-size:14px;font-weight:400;margin-left:6px}
+.pt.sel{background:#e3c27c;z-index:1;width:14px;height:14px;top:6px;margin-left:-7px}.gl q{display:block;margin-top:4px;color:var(--ink);overflow-wrap:anywhere}
 .rows li{padding:12px 0;border-top:1px solid var(--line2)}.rows select{margin-top:6px}.rows .chk{color:var(--err);font-weight:600}
 [hidden]{display:none!important}[aria-busy=true]{opacity:.6;pointer-events:none}
 </style></head><body>
@@ -116,18 +118,19 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 </g>
 </defs></svg>
 <header class="house"><div class="in"><div class="bar"><span class="brand"><svg viewBox="12 12 372 384" role="img" aria-label="A Great Dane watching television with a bowl of popcorn"><use href="#dane"/></svg><span>Popcorn<i>Mags</i></span></span><button id="who" hidden></button></div>
-<div class="sign paper" id="top" hidden><div class="lit"><div><p class="r">Group favorite</p><h1 id="ht"></h1><p id="hs"></p></div><svg viewBox="12 12 372 380" aria-hidden="true"><use href="#dane"/></svg></div></div></div></header>
+<div class="sign paper" id="top" hidden><div class="lit"><div><p class="r" id="hk">Group favorite</p><h1 id="ht"></h1><p id="hs"></p></div><svg viewBox="12 12 372 380" aria-hidden="true"><use href="#dane"/></svg></div></div></div></header>
 <section class="in" id="gateway" hidden><div id="gate" class="paper"><svg viewBox="12 12 372 380" aria-hidden="true"><use href="#dane"/></svg><form id="gf"></form></div></section>
 <main class="in" id="app" hidden>
 <div class="find paper" style="margin-top:20px"><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="drop" aria-autocomplete="list" aria-label="Find or add a movie or show" placeholder="Find or add a movie or show" autocomplete="off"><div id="drop" role="listbox" aria-label="Matches" hidden></div></div>
 <p style="margin:10px 0 0"><button class="link" id="bulk">Have a list? Add it all at once</button></p>
+<h2 class="lbl" id="whol">Whose list</h2><div id="folk" role="group" aria-labelledby="whol"></div>
 <div class="head"><div id="kind" role="group" aria-label="Movies or TV"></div>
-<label>Show me<select id="st"><option value="">Everything</option><option value="new">Not seen yet</option><option value="want">Want to watch</option><option value="watching">Watching</option><option value="finished">Finished</option><option value="dropped">Didn't finish</option></select></label>
+<label>Show me<select id="st"><option value="">Everything</option><option value="new">Not seen by you</option><option value="want">Want to watch</option><option value="watching">Watching</option><option value="finished">Finished</option><option value="dropped">Didn't finish</option></select></label>
 <label>Sort by<select id="sort"><option value="top">Top rated</option><option value="div">Most divisive</option><option value="gap">Biggest gap from IMDb</option><option value="new">Newest added</option><option value="az">Title A–Z</option></select></label></div>
 <div class="chips" id="gen" role="group" aria-label="Filter by genre"></div>
 <p id="count" aria-live="polite"></p>
 <ul id="list"></ul>
-<div class="key"><span>Scores run from 1 to 10</span><span><i class="pt me"></i>You</span><span><i class="pt"></i>Friends</span><span><i class="imdb"></i>IMDb</span></div>
+<div class="key"><span>Scores run from 1 to 10</span><span><i class="pt me"></i>You</span><span id="ksel" hidden><i class="pt sel"></i><span></span></span><span><i class="pt"></i>Friends</span><span><i class="imdb"></i>IMDb</span></div>
 <p class="note">Movie and TV details and posters come from <a href="https://www.themoviedb.org" style="color:inherit">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. IMDb scores come from OMDb and are saved when a title is added.</p>
 </main>
 <dialog id="dShow" aria-label="Rate this show"></dialog><dialog id="dBulk" aria-label="Add a list"></dialog><dialog id="dWho" aria-label="Your account"></dialog>
@@ -142,6 +145,7 @@ const API='https://hqwqzlxlmothdetigqqa.supabase.co',PUB='sb_publishable_9uw9fd5
 const mem={},ls={get(k){try{return localStorage.getItem('popcornmags-'+k)}catch{return mem[k]??null}},set(k,v){mem[k]=v;try{v==null?localStorage.removeItem('popcornmags-'+k):localStorage.setItem('popcornmags-'+k,v)}catch{}}};
 let token=ls.get('session'),db={shows:[],people:[],entries:{}},me=null,f={kind:'',st:'',sort:'top',g:[],all:false},cur=null,draft=null,timer;
 try{Object.assign(f,JSON.parse(ls.get('filters')||'{}'))}catch{}
+let who='';// whose list is showing; empty means everyone
 const keep=()=>ls.set('filters',JSON.stringify(f));
 async function post(path,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
  try{const r=await fetch(API+path,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});if(!r.ok)throw Error('http '+r.status);const d=await r.json();if(d?.error==='signed_out'){gate('Please sign in again.');throw Error('signed_out')}return d}finally{clearTimeout(t)}}
@@ -155,7 +159,7 @@ async function load(){const n=++loads,d=await rpc('get_board',{token});if(n!==lo
 const person=id=>db.people.find(p=>p.id===id),ent=(s,p=me)=>db.entries[s+'|'+p];
 const fmt=v=>v==null?'–':v.toFixed(1),r1=v=>Math.round(v*10)/10;
 const stats=s=>{const rs=db.people.map(p=>({p,v:ent(s.id,p.id)?.rating})).filter(x=>x.v!=null),v=rs.map(x=>x.v),avg=v.length?r1(v.reduce((a,b)=>a+b,0)/v.length):null;return{rs,avg,div:v.length>1?r1(Math.max(...v)-Math.min(...v)):null,gap:avg!=null&&s.imdb!=null?r1(avg-s.imdb):null}};
-const strip=(s,x)=>{const at=v=>(v-1)/9*100;return`<div class="strip" role="img" aria-label="${esc(x.rs.map(r=>r.p.name+' '+fmt(r.v)).join(', ')||'No ratings yet')}"><i class="ax"></i>${s.imdb!=null?`<i class="imdb" style="left:${at(s.imdb)}%"></i>`:''}${x.rs.map(({p,v})=>`<i class="pt${p.id===me?' me':''}" title="${esc(p.name)} ${fmt(v)}" style="left:${at(v)}%"></i>`).join('')}</div>`};
+const strip=(s,x)=>{const at=v=>(v-1)/9*100;return`<div class="strip" role="img" aria-label="${esc(x.rs.map(r=>r.p.name+' '+fmt(r.v)).join(', ')||'No ratings yet')}"><i class="ax"></i>${s.imdb!=null?`<i class="imdb" style="left:${at(s.imdb)}%"></i>`:''}${x.rs.map(({p,v})=>`<i class="pt${p.id===me?' me':p.id===who?' sel':''}" title="${esc(p.name)} ${fmt(v)}" style="left:${at(v)}%"></i>`).join('')}</div>`};
 const inSt=(e,k)=>!k||(k==='new'?!e||(e.rating==null&&(!e.status||e.status==='want')):e?.status===k);
 // Drawn poster, shown until the real one loads or when there is none.
 const ART={Horror:'<circle cx="64" cy="42" r="22" fill="B"/><path fill="C" d="M0 150V96L8 60l5 30 8-46 7 52 9-30 7 34 10-20 8 40 12-26 8 30 9-14 9 20v24z"/>',Romance:'<circle cx="38" cy="62" r="28" fill="B"/><circle cx="62" cy="62" r="28" fill="C" opacity=".8"/>','Sci-Fi':'<circle cx="54" cy="58" r="25" fill="B"/><path fill="none" stroke="C" stroke-width="4" d="M12 74c10 12 82-18 84-34-4-8-20-4-30 0"/><circle cx="18" cy="30" r="2" fill="C"/><circle cx="84" cy="88" r="2" fill="C"/>',Fantasy:'<circle cx="72" cy="36" r="13" fill="C"/><path fill="B" d="M0 104l28-52 16 28 20-38 36 62v46H0z"/><path fill="C" d="M56 57l8-15 9 16-8 4z"/>',Crime:'<path fill="B" d="M0 22h100v9H0zM0 40h100v9H0zM0 58h100v9H0zM0 76h100v9H0z"/><path fill="C" d="M36 100V62c0-8 5-12 9-13l-1-8h-10c0-3 5-4 8-5 1-9 5-13 11-13s10 4 11 13c3 1 8 2 8 5H62l-1 8c4 1 9 5 9 13v38z"/>',Mystery:'<circle cx="50" cy="50" r="22" fill="B"/><path fill="B" d="M40 62h20l12 46H28z"/><circle cx="50" cy="50" r="6" fill="C"/>',Action:'<path fill="B" d="M0 0h58L0 88z"/><path fill="C" d="M100 14v46L22 112z"/>',Animation:'<path fill="B" d="M0 40c20-24 36 10 54-8s30-22 46-10v44C80 82 70 54 48 74S14 92 0 78z"/><circle cx="26" cy="26" r="9" fill="C"/>',History:'<path fill="B" d="M12 108V56a38 38 0 0 1 76 0v52z"/><path fill="C" d="M30 108V60a20 20 0 0 1 40 0v48z"/>',Documentary:'<path fill="B" d="M-20 108a70 70 0 0 1 140 0z"/><path fill="C" d="M50 24l16 44H34z"/>',Comedy:'<circle cx="50" cy="56" r="32" fill="B"/><path fill="C" d="M28 56h44a22 22 0 0 1-44 0z"/>',Thriller:'<path fill="B" d="M0 108V92h20V76h20V60h20V44h20V28h20v80z"/><circle cx="22" cy="34" r="11" fill="C"/>',Reality:'<path fill="B" d="M50 0l34 108H16z"/><circle cx="50" cy="96" r="9" fill="C"/>',Drama:'<path fill="B" d="M26 18h48v90H26z"/><path fill="C" d="M50 18h24v90z"/>'};
@@ -165,22 +169,29 @@ const face=s=>{let h=7;for(const c of s.title)h=(h*33+c.codePointAt(0))>>>0;cons
 return`<svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="150" fill="${a}"/>${art.replace(/"B"/g,`"${b}"`).replace(/"C"/g,`"${c}"`)}<path fill="${a}" d="M0 104h100v46H0z"/></svg><span style="color:${ink};text-shadow:0 0 6px ${a},0 0 3px ${a}"><i style="font-style:normal">${KIND[s.kind||'tv']}</i>${esc(s.year)}</span><b style="color:${ink};font-size:${Math.min(24,205/w,104/Math.sqrt(s.title.length)).toFixed(1)}cqi">${esc(s.title)}</b>${s.poster?`<img src="https://image.tmdb.org/t/p/w342${esc(s.poster)}" alt="" loading="lazy">`:''}`};
 document.addEventListener('error',e=>{if(e.target.matches?.('.poster img'))e.target.remove()},true);
 function render(){
- const isK=s=>!f.kind||(s.kind||'tv')===f.kind;
+ if(who&&!person(who))who='';
+ const P=person(who),mine=who===me,has=s=>{const e=ent(s.id,who);return e&&(e.rating!=null||e.status)},score=o=>who?ent(o.s.id,who)?.rating??null:o.x.avg;
+ const isK=s=>(!f.kind||(s.kind||'tv')===f.kind)&&(!who||has(s));
+ const n=p=>db.shows.filter(s=>ent(s.id,p.id)?.rating!=null).length,at=$('#folk').scrollLeft;
+ $('#folk').innerHTML=`<button data-p="" aria-pressed="${!who}">Everyone</button>`+db.people.map(p=>({p,n:n(p)})).sort((a,b)=>(b.p.id===me)-(a.p.id===me)||b.n-a.n||a.p.name.localeCompare(b.p.name)).map(({p,n})=>`<button data-p="${esc(p.id)}" aria-pressed="${who===p.id}" aria-label="${esc(p.id===me?'You':p.name)}, ${n} rated">${esc(p.id===me?'You':p.name)}<small>${n}</small></button>`).join('');$('#folk').scrollLeft=at;
+ $('#ksel').hidden=!who||mine;$('#ksel span').textContent=P?.name||'';
  $('#kind').innerHTML=[['','All'],['film','Movies'],['tv','TV']].map(([k,v])=>`<button data-k="${k}" aria-pressed="${f.kind===k}">${v}</button>`).join('');
  $('#who').textContent=person(me).name;$('#who').setAttribute('aria-label',person(me).name+', your account');
  const have=[...new Set(db.shows.filter(isK).flatMap(s=>s.genres))].sort();f.g=f.g.filter(g=>have.includes(g));
- const all=db.shows.filter(isK).map(s=>({s,x:stats(s)})),best=all.filter(o=>o.x.rs.length>1).sort((a,b)=>b.x.avg-a.x.avg||b.x.rs.length-a.x.rs.length||a.s.title.localeCompare(b.s.title))[0]||all.find(o=>o.x.avg!=null);
+ const all=db.shows.filter(isK).map(s=>({s,x:stats(s)}));
+ const best=[...all].filter(o=>score(o)!=null&&(who||o.x.rs.length>1)).sort((a,b)=>score(b)-score(a)||b.x.rs.length-a.x.rs.length||a.s.title.localeCompare(b.s.title))[0]||(who?null:all.find(o=>o.x.avg!=null));
+ $('#hk').textContent=!who?'Group favorite':mine?'Your favorite':P.name+"'s favorite";
  $('#ht').textContent=best?best.s.title:'Nothing rated yet';
- $('#hs').innerHTML=best?`${fmt(best.x.avg)} from ${best.x.rs.length} of you${best.s.imdb!=null?` · IMDb has it at ${fmt(best.s.imdb)}`:''}`:'Search below to get started';
+ $('#hs').textContent=!best?(who&&!mine?P.name+' has not rated anything here':'Search below to get started'):[who?fmt(score(best))+' from '+(mine?'you':P.name):fmt(best.x.avg)+' from '+best.x.rs.length+' of you',who&&best.x.rs.length>1?'group average '+fmt(best.x.avg):'',best.s.imdb!=null?'IMDb has it at '+fmt(best.s.imdb):''].filter(Boolean).join(' · ');
 
  $('#gen').innerHTML=have.map(g=>`<button data-g="${esc(g)}" aria-pressed="${f.g.includes(g)}">${esc(g)}</button>`).join('')+(f.g.length>1?`<button data-all aria-pressed="${f.all}">Must match all</button>`:'')+(f.g.length?'<button class="link" data-clear>Clear genres</button>':'');
- let L=db.shows.map(s=>({s,x:stats(s)})).filter(({s})=>{const e=ent(s.id);
+ let L=db.shows.map(s=>({s,x:stats(s)})).filter(({s})=>{const e=ent(s.id,who&&f.st!=='new'?who:me);
   return isK(s)&&(!f.g.length||f.g[f.all?'every':'some'](g=>s.genres.includes(g)))&&inSt(e,f.st)});
- const k={top:o=>o.x.avg,div:o=>o.x.div,gap:o=>o.x.gap==null?null:Math.abs(o.x.gap),new:o=>o.s.at}[f.sort];
+ const k={top:score,div:o=>o.x.div,gap:o=>score(o)==null||o.s.imdb==null?null:Math.abs(r1(score(o)-o.s.imdb)),new:o=>o.s.at}[f.sort];
  L.sort((a,b)=>k?(k(b)??-1)-(k(a)??-1)||b.x.rs.length-a.x.rs.length||a.s.title.localeCompare(b.s.title):a.s.title.localeCompare(b.s.title));
  $('#count').textContent=L.length+(L.length===1?' title':' titles');
- $('#list').innerHTML=L.map(({s,x})=>{const e=ent(s.id),ex=f.sort==='div'&&x.div!=null?x.div.toFixed(1)+' apart':f.sort==='gap'&&x.gap!=null?Math.abs(x.gap).toFixed(1)+(x.gap<0?' below':' above')+' IMDb':e?.status&&e.status!=='finished'?STAT[e.status]:'';
- return`<li><button class="poster" data-open="${esc(s.id)}" aria-label="${esc(s.title)}, ${KIND[s.kind||'tv']}, ${esc(s.year)}">${face(s)}</button><div class="score"><b>${fmt(x.avg)}</b><div class="sub">Group<br>IMDb ${fmt(s.imdb)}</div><button data-open="${esc(s.id)}" class="${e?.rating==null?'go':''}" aria-label="${e?.rating==null?'Rate':'Your rating '+fmt(e.rating)+', edit'} ${esc(s.title)}">${e?.rating==null?'Rate':'You '+fmt(e.rating)}</button></div>${strip(s,x)}<div class="gl"><b>${esc(s.title)}</b><br>${esc([KIND[s.kind],s.year].filter(Boolean).join(' · '))}<br>${esc(s.genres.join(', '))}${ex?`<br><b>${esc(ex)}</b>`:''}</div></li>`}).join('')||`<li class="none">${db.shows.length?'Nothing matches. Clear a filter to see more.':'Your list is empty. Search above to add the first movie or show.'}</li>`;
+ $('#list').innerHTML=L.map(({s,x})=>{const e=ent(s.id),pe=who?ent(s.id,who):e,v=score({s,x}),gap=v!=null&&s.imdb!=null?r1(v-s.imdb):null,ex=f.sort==='div'&&x.div!=null?x.div.toFixed(1)+' apart':f.sort==='gap'&&gap!=null?Math.abs(gap).toFixed(1)+(gap<0?' below':gap>0?' above':' from')+' IMDb':pe?.status&&pe.status!=='finished'?STAT[pe.status]:'';
+ return`<li><button class="poster" data-open="${esc(s.id)}" aria-label="${esc(s.title)}, ${KIND[s.kind||'tv']}, ${esc(s.year)}">${face(s)}</button><div class="score"><b>${fmt(v)}</b><div class="sub">${who?esc(mine?'You':P.name)+'<br>Group '+fmt(x.avg):'Group'}<br>IMDb ${fmt(s.imdb)}</div><button data-open="${esc(s.id)}" class="${e?.rating==null?'go':''}" aria-label="${e?.rating==null?'Rate':'Your rating '+fmt(e.rating)+', edit'} ${esc(s.title)}">${e?.rating==null?'Rate':'You '+fmt(e.rating)}</button></div>${strip(s,x)}<div class="gl"><b>${esc(s.title)}</b><br>${esc([KIND[s.kind],s.year].filter(Boolean).join(' · '))}<br>${esc(s.genres.join(', '))}${ex?`<br><b>${esc(ex)}</b>`:''}${who&&pe?.note?`<q>${esc(pe.note)}</q>`:''}</div></li>`}).join('')||`<li class="none">${who&&!db.shows.some(has)?esc(mine?'You have':P.name+' has')+' not rated or saved anything yet.':db.shows.length?'Nothing matches. Clear a filter to see more.':'Your list is empty. Search above to add the first movie or show.'}</li>`;
 }
 function openShow(id,d){const s=db.shows.find(x=>x.id===id);if(!s)return;cur=id;const e=ent(id)||{};draft=d||{rating:e.rating??null,status:e.status||'',note:e.note||''};
  const rows=db.people.map(p=>({p,e:ent(id,p.id)})).filter(r=>r.e&&(r.e.rating!=null||r.e.status)).sort((a,b)=>(b.e.rating??0)-(a.e.rating??0));
@@ -232,7 +243,7 @@ drop.addEventListener('mousedown',e=>e.preventDefault());drop.addEventListener('
 // Sign in: group code first, then who you are.
 const ERR={code:'That group code is not right.',name:'Enter your name, up to 20 characters.',pin:'That PIN is not right.',locked:'Too many wrong PINs. Try again in 15 minutes.',taken:'That name is taken. Pick it from the list, or use another.',full:'The group is full.'};
 let code='';
-function gate(msg=''){token=null;ls.set('session',null);loads++;document.querySelectorAll('dialog[open]').forEach(d=>d.close());for(const i of['who','top','app'])$('#'+i).hidden=true;$('#gateway').hidden=false;
+function gate(msg=''){token=null;who='';ls.set('session',null);loads++;document.querySelectorAll('dialog[open]').forEach(d=>d.close());for(const i of['who','top','app'])$('#'+i).hidden=true;$('#gateway').hidden=false;
  $('#gf').innerHTML=`<h1>Come on in</h1><label>Group code<input id="code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" required></label><p class="err" role="alert">${esc(msg)}</p><button class="go">Next</button>`}
 function askWho(names){$('#gf').innerHTML=`<h1>Who are you?</h1><label ${names.length?'':'hidden'}>Your name<select id="wp"><option value="">I'm new here</option>${names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label><label id="nn">What should we call you?<input id="wn" maxlength="20" autocomplete="off"></label><label><span id="pl">Choose a 4-digit PIN</span><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><p class="err" role="alert"></p><button class="go">Sign in</button>`}
 $('#gf').addEventListener('change',e=>{if(e.target.id==='wp'){$('#nn').hidden=!!e.target.value;$('#pl').textContent=e.target.value?'Your 4-digit PIN':'Choose a 4-digit PIN'}});
@@ -284,6 +295,7 @@ dB.addEventListener('change',e=>{const i=e.target.dataset.r;if(i==null)return;ro
 dB.addEventListener('click',e=>{if(e.target.id==='bback')bulkPaste()});
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openShow(b.dataset.open)});
 $('#gen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;if(g)f.g=f.g.includes(g)?f.g.filter(x=>x!==g):[...f.g,g];else if('all'in b.dataset)f.all=!f.all;else f.g=[];keep();render();(g&&$(`[data-g="${g}"]`)||$('#gen button')).focus()});
+$('#folk').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;who=b.dataset.p;render();$(`#folk [data-p="${who}"]`).focus()});
 $('#kind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;f.kind=b.dataset.k;keep();render();$(`[data-k="${f.kind}"]`).focus()});
 for(const i of['st','sort']){$('#'+i).value=f[i];$('#'+i).addEventListener('input',e=>{f[i]=e.target.value;keep();render()})}
 // Pick up friends' changes when you come back, and once a minute while the page is open.
