@@ -63,7 +63,8 @@ ul{list-style:none;margin:0;padding:0}
 #best ol{list-style:none;padding:0;margin:12px 0 0}#best li button{display:grid;grid-template-columns:42px 38px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;border-top:1px solid var(--line2);border-radius:0;padding:9px 0;text-align:left;font-weight:400}#best li i{font:26px/1 var(--disp);font-style:normal;color:var(--dim)}#best li b{overflow-wrap:anywhere}#best li strong{font:400 34px/1 var(--disp)}#best .poster{width:38px;cursor:inherit;box-shadow:none}#best .poster>b,#best .poster span{display:none}#bs{margin:0}#bm{margin:16px 0 0}#bn,#bg{width:auto;margin:0}.bf{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#bg{max-width:100%}#bk{gap:7px}#bk button{padding:8px clamp(6px,2.6vw,14px)}#best .nwt{gap:8px 16px}
 @media(max-width:360px){#nav button{font-size:15px}}
 #sv{padding:6px 14px;font-size:15px;max-width:100%;text-align:left}#sv[hidden]{display:none}#wt:empty,#ct:empty{display:none}#wt b{font-weight:600;color:var(--ink)}#wt a{color:inherit}
-#gbtn::after,#sv::after{content:"";display:inline-block;width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 3px 10px}#gbtn[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-1px}#gbtn{padding:6px 14px;font-size:15px;text-align:left}#gen{margin-top:10px}
+#st{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;font-weight:400;font-size:16px;margin-top:4px;padding:8px 6px 8px 16px;background:#26282a}
+#gbtn::after,#sv::after,#st::after{content:"";display:inline-block;width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 3px 10px}#gbtn[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-1px}#gbtn{padding:6px 14px;font-size:15px;text-align:left}#gen{margin-top:10px}
 .rk{position:absolute;left:0;top:0;min-width:34px;padding:5px 8px 3px;background:#1b1c1ee6;color:#f0ede6;font:400 24px/1 var(--disp);text-align:center;border-bottom-right-radius:6px}.eps .rk{font-size:17px;min-width:24px;padding:4px 5px 2px}.poster:has(.rk) span{left:auto}.poster:has(.rk) span i{display:none}
 .eph h3{margin:0;font-size:16px}
 .none{grid-column:1/-1;padding:40px 0;text-align:center}
@@ -150,7 +151,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <p id="offn" class="sub" hidden><span></span> <button class="link" id="allin">Count everyone</button></p>
 <p id="pair" class="sub" hidden></p>
 <div class="head"><div id="kind" role="group" aria-label="Movies, TV or episodes"></div><div id="len" class="chips" role="group" aria-label="Type of show" hidden></div>
-<label>Show me<select id="st"><option value="">Everything</option><option value="new">Not seen by you</option><option value="want">Want to watch</option><option value="watching">Watching</option><option value="finished">Finished</option><option value="dropped">Didn't finish</option></select></label>
+<label>Show me<button type="button" id="st" aria-haspopup="dialog"></button></label>
 <label>Sort by<select id="sort"></select></label></div>
 <div class="chips" id="gbar"><button id="gbtn" aria-controls="gen"></button><button class="link" data-clear>Clear genres</button><button id="sv" aria-haspopup="dialog" hidden></button></div>
 <div class="chips" id="gen" role="group" aria-label="Filter by genre" hidden></div>
@@ -161,7 +162,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <div class="key"><span>Scores run from 1 to 10</span><span><i class="pt me"></i>You</span><span id="ksel" hidden><i class="pt sel"></i><span></span></span><span><i class="pt"></i>Friends</span><span><i class="imdb"></i>IMDb</span></div>
 <p class="note">Movie and TV details and posters come from <a href="https://www.themoviedb.org" style="color:inherit">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. IMDb scores come from OMDb and are saved when a title is added. Streaming information comes from <a href="https://www.justwatch.com" style="color:inherit">JustWatch</a> and is for the US.</p>
 </div></main>
-<dialog id="dShow" aria-label="Rate this show"></dialog><dialog id="dEp" aria-label="Rate an episode"></dialog><dialog id="dSvc" aria-label="Your services"></dialog><dialog id="dCnt" aria-label="Who counts"></dialog><dialog id="dBulk" aria-label="Add a list"></dialog><dialog id="dWho" aria-label="Your account"></dialog>
+<dialog id="dShow" aria-label="Rate this show"></dialog><dialog id="dEp" aria-label="Rate an episode"></dialog><dialog id="dSt" aria-label="Show me"></dialog><dialog id="dSvc" aria-label="Your services"></dialog><dialog id="dCnt" aria-label="Who counts"></dialog><dialog id="dBulk" aria-label="Add a list"></dialog><dialog id="dWho" aria-label="Your account"></dialog>
 <div id="toast" role="status" hidden><span></span></div>
 <script>{
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -173,7 +174,7 @@ const API='https://hqwqzlxlmothdetigqqa.supabase.co',PUB='sb_publishable_9uw9fd5
 const mem={},ls={get(k){try{return localStorage.getItem('popcornmags-'+k)}catch{return mem[k]??null}},set(k,v){mem[k]=v;try{v==null?localStorage.removeItem('popcornmags-'+k):localStorage.setItem('popcornmags-'+k,v)}catch{}}};
 let token=ls.get('session'),db={shows:[],people:[],entries:{}},me=null,f={kind:'',st:'',sort:'top',g:[],all:false,off:[],len:''},cur=null,draft=null,timer;
 try{Object.assign(f,JSON.parse(ls.get('filters')||'{}'))}catch{}
-if(!Array.isArray(f.sv))f.sv=f.sv?[f.sv]:[];// older visits saved one service as text
+if(!Array.isArray(f.st))f.st=f.st?[f.st]:[];if(!Array.isArray(f.sv))f.sv=f.sv?[f.sv]:[];// older visits saved one service as text
 // How many people are behind a group score.
 const cnt=x=>x.rs.length?` <span title="${x.rs.length===1?'1 rating':x.rs.length+' ratings'}">(${x.rs.length})</span>`:'';
 const epc=x=>'S'+x.season+' E'+x.episode;
@@ -194,7 +195,7 @@ const person=id=>db.people.find(p=>p.id===id),ent=(s,p=me)=>db.entries[s+'|'+p];
 const fmt=v=>v==null?'–':v.toFixed(1),r1=v=>Math.round(v*10)/10;
 const stats=s=>{const rs=db.people.filter(p=>!f.off.includes(p.id)).map(p=>({p,v:ent(s.id,p.id)?.rating})).filter(x=>x.v!=null),v=rs.map(x=>x.v),avg=v.length?r1(v.reduce((a,b)=>a+b,0)/v.length):null;return{rs,avg,div:v.length>1?r1(Math.max(...v)-Math.min(...v)):null,gap:avg!=null&&s.imdb!=null?r1(avg-s.imdb):null}};
 const strip=(s,x)=>{const at=v=>(v-1)/9*100;const seen=who&&f.off.includes(who)&&ent(s.id,who)?.rating!=null?[...x.rs,{p:person(who),v:ent(s.id,who).rating}]:x.rs;return`<div class="strip" role="img" aria-label="${esc(seen.map(r=>r.p.name+' '+fmt(r.v)).join(', ')||'No ratings yet')}"><i class="ax"></i>${s.imdb!=null?`<i class="imdb" style="left:${at(s.imdb)}%"></i>`:''}${seen.map(({p,v})=>`<i class="pt${p.id===me?' me':p.id===who?' sel':''}" title="${esc(p.name)} ${fmt(v)}" style="left:${at(v)}%"></i>`).join('')}</div>`};
-const inSt=(e,k)=>!k||(k==='new'?!e||(e.rating==null&&(!e.status||e.status==='want')):e?.status===k);
+const SN={new:'Not seen by you',...STAT},inSt=(e,k)=>!k||(k==='new'?!e||(e.rating==null&&(!e.status||e.status==='want')):e?.status===k);
 // Drawn poster, shown until the real one loads or when there is none.
 const ART={Horror:'<circle cx="64" cy="42" r="22" fill="B"/><path fill="C" d="M0 150V96L8 60l5 30 8-46 7 52 9-30 7 34 10-20 8 40 12-26 8 30 9-14 9 20v24z"/>',Romance:'<circle cx="38" cy="62" r="28" fill="B"/><circle cx="62" cy="62" r="28" fill="C" opacity=".8"/>','Sci-Fi':'<circle cx="54" cy="58" r="25" fill="B"/><path fill="none" stroke="C" stroke-width="4" d="M12 74c10 12 82-18 84-34-4-8-20-4-30 0"/><circle cx="18" cy="30" r="2" fill="C"/><circle cx="84" cy="88" r="2" fill="C"/>',Fantasy:'<circle cx="72" cy="36" r="13" fill="C"/><path fill="B" d="M0 104l28-52 16 28 20-38 36 62v46H0z"/><path fill="C" d="M56 57l8-15 9 16-8 4z"/>',Crime:'<path fill="B" d="M0 22h100v9H0zM0 40h100v9H0zM0 58h100v9H0zM0 76h100v9H0z"/><path fill="C" d="M36 100V62c0-8 5-12 9-13l-1-8h-10c0-3 5-4 8-5 1-9 5-13 11-13s10 4 11 13c3 1 8 2 8 5H62l-1 8c4 1 9 5 9 13v38z"/>',Mystery:'<circle cx="50" cy="50" r="22" fill="B"/><path fill="B" d="M40 62h20l12 46H28z"/><circle cx="50" cy="50" r="6" fill="C"/>',Action:'<path fill="B" d="M0 0h58L0 88z"/><path fill="C" d="M100 14v46L22 112z"/>',Animation:'<path fill="B" d="M0 40c20-24 36 10 54-8s30-22 46-10v44C80 82 70 54 48 74S14 92 0 78z"/><circle cx="26" cy="26" r="9" fill="C"/>',History:'<path fill="B" d="M12 108V56a38 38 0 0 1 76 0v52z"/><path fill="C" d="M30 108V60a20 20 0 0 1 40 0v48z"/>',Documentary:'<path fill="B" d="M-20 108a70 70 0 0 1 140 0z"/><path fill="C" d="M50 24l16 44H34z"/>',Comedy:'<circle cx="50" cy="56" r="32" fill="B"/><path fill="C" d="M28 56h44a22 22 0 0 1-44 0z"/>',Thriller:'<path fill="B" d="M0 108V92h20V76h20V60h20V44h20V28h20v80z"/><circle cx="22" cy="34" r="11" fill="C"/>',Reality:'<path fill="B" d="M50 0l34 108H16z"/><circle cx="50" cy="96" r="9" fill="C"/>',Drama:'<path fill="B" d="M26 18h48v90H26z"/><path fill="C" d="M50 18h24v90z"/>'};
 const PAL=[['#2c3e4c','#b9694f','#dcc9a5'],['#5f6852','#2b2f2a','#d9c58c'],['#c9a961','#6d3d38','#efe7d6'],['#3f625c','#cdb57c','#223634'],['#d8d0bf','#8a4f45','#36474f'],['#4a4153','#b98a94','#dcc9a5'],['#b8979a','#553440','#efe7d6'],['#363c42','#86a7a9','#ddd8cc']];
@@ -299,14 +300,17 @@ function render(){
  // The services someone has. A title shows if it is on any of them. Hidden until the first lookups are in.
  const anyS=db.shows.some(x=>svc(x).length),on=anyS?f.sv:[];$('#sv').hidden=!anyS;$('#sv').textContent=!on.length?'Any service':on.length<3?on.join(', '):on.length+' services';$('#sv').setAttribute('aria-label',on.length?'Streaming services: '+on.join(', '):'Streaming services, any');
  $('#gbtn').hidden=!have.length;$('#gbar').hidden=!have.length&&!anyS;$('#gen').hidden=!f.go||!have.length;$('#gbtn').setAttribute('aria-expanded',!!f.go);$('#gbtn').textContent=!f.go&&f.g.length?'Genres: '+f.g.join(f.all&&f.g.length>1?' + ':', '):'Genres';$('#gbar [data-clear]').hidden=!f.g.length;
- let L=src.map(s=>({s,x:stats(s)})).filter(({s})=>{const e=ent(s.id,who&&f.st!=='new'?who:me);
-  return isK(s)&&(!f.g.length||f.g[f.all?'every':'some'](g=>s.genres.includes(g)))&&(!on.length||svc(s).some(n=>on.includes(n)))&&(ep||inSt(e,f.st))});
+ // Any of the checked statuses will do. On a friend's list the statuses are theirs, and "Not seen by you" narrows those down.
+ const T=f.st.filter(k=>k!=='new'),un=f.st.includes('new'),pal=who&&!mine,okSt=s=>{const n=un&&inSt(ent(s.id),'new'),t=T.some(k=>inSt(ent(s.id,who||me),k));return!f.st.length||(pal?(!un||n)&&(!T.length||t):n||t)};
+ $('#st').textContent=!f.st.length?'Everything':f.st.length<2?SN[f.st[0]]:f.st.length+' picked';$('#st').setAttribute('aria-label','Show me: '+(f.st.map(k=>SN[k]).join(', ')||'everything'));
+ let L=src.map(s=>({s,x:stats(s)})).filter(({s})=>{
+  return isK(s)&&(!f.g.length||f.g[f.all?'every':'some'](g=>s.genres.includes(g)))&&(!on.length||svc(s).some(n=>on.includes(n)))&&(ep||okSt(s))});
  // Compare with a friend: only offered while looking at their list.
  const duo=who&&!mine,vs=o=>{const a=ent(o.s.id,who)?.rating,b=ent(o.s.id)?.rating;return a==null||b==null?null:r1(a-b)},so=$('#sort');
- const by=f.sort==='vs'&&!duo||f.sort==='gap'&&ep?'top':f.sort,O=[['top','Top rated'],duo&&['vs','Gap with you'],['div','Most divisive'],!ep&&['gap','Biggest gap from IMDb'],['new','Newest added'],['az','Title A–Z']].filter(Boolean),ok=O.map(o=>o[0])+'';
+ const by=f.sort==='vs'&&!duo||(f.sort==='gap'||f.sort==='imdb')&&ep?'top':f.sort,O=[['top','Top rated'],duo&&['vs','Gap with you'],['div','Most divisive'],!ep&&['imdb','IMDb rating'],!ep&&['gap','Biggest gap from IMDb'],['new','Newest added'],['az','Title A–Z']].filter(Boolean),ok=O.map(o=>o[0])+'';
  if(so.dataset.o!==ok){so.dataset.o=ok;so.innerHTML=O.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}so.value=by;
  $('#st').parentElement.hidden=ep;$('#epadd').hidden=!ep;
- const k={vs:o=>vs(o)==null?null:Math.abs(vs(o)),top:score,div:o=>o.x.div,gap:o=>score(o)==null||o.s.imdb==null?null:Math.abs(r1(score(o)-o.s.imdb)),new:o=>o.s.at}[by];
+ const k={vs:o=>vs(o)==null?null:Math.abs(vs(o)),top:score,div:o=>o.x.div,gap:o=>score(o)==null||o.s.imdb==null?null:Math.abs(r1(score(o)-o.s.imdb)),imdb:o=>o.s.imdb,new:o=>o.s.at}[by];
  L.sort((a,b)=>k?(k(b)??-1)-(k(a)??-1)||b.x.rs.length-a.x.rs.length||a.s.title.localeCompare(b.s.title):a.s.title.localeCompare(b.s.title));
  // Rank by score within whatever is showing. More ratings breaks a tie in the group list; anything still level shares its rank.
  const rank=new Map(),lv=(a,b)=>score(b)-score(a)||(who?0:b.x.rs.length-a.x.rs.length),RL=L.filter(o=>score(o)!=null).sort(lv);
@@ -571,7 +575,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-new],[data
 $('#folk').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;who=b.dataset.p;render();$(`#folk [data-p="${who}"]`).focus()});
 $('#len').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;f.len=b.dataset.l;keep();render();$(`[data-l="${f.len}"]`).focus()});
 $('#kind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;f.kind=b.dataset.k;keep();render();$(`[data-k="${f.kind}"]`).focus()});
-for(const i of['st','sort']){if(i==='st')$('#st').value=f.st;$('#'+i).addEventListener('input',e=>{f[i]=e.target.value;keep();render()})}
+$('#sort').addEventListener('input',e=>{f.sort=e.target.value;keep();render()});
+$('#st').onclick=()=>{const pal=who&&who!==me?person(who)?.name:'',box=(k,l)=>`<label class="tick"><input type="checkbox" value="${k}" ${f.st.includes(k)?'checked':''}><span>${esc(l)}</span></label>`,L=Object.entries(STAT).map(([k,l])=>box(k,l)).join('');
+ $('#dSt').innerHTML=`<form><div class="top"><div><h2>Show me</h2><p class="sub">${pal?`Check any of ${esc(pal)}'s statuses. You can also keep it to what you have not seen.`:'Check as many as you like. These are your own statuses.'}</p></div><button type="button" data-x aria-label="Close">✕</button></div><div>${pal?L+box('new','Only what you have not seen'):box('new',SN.new)+L}</div><div class="row"><button class="go"></button><button type="button" id="stx">Clear all</button></div></form>`;stBtn();$('#dSt').showModal()};
+const stBtn=()=>{$('#dSt .go').textContent='Show '+$('#count').textContent;$('#stx').disabled=!f.st.length};
+$('#dSt').addEventListener('change',e=>{const n=e.target.value;f.st=e.target.checked?[...f.st,n]:f.st.filter(x=>x!==n);keep();render();stBtn()});
+$('#dSt').addEventListener('click',e=>{if(e.target.id!=='stx')return;f.st=[];for(const c of $('#dSt').querySelectorAll('input'))c.checked=false;keep();render();stBtn()});
+$('#dSt').addEventListener('submit',e=>{e.preventDefault();$('#dSt').close()});
 // Pick up friends' changes when you come back, and once a minute while the page is open.
 const fresh=()=>{if(token&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]')&&drop.hidden)load().catch(()=>{})};
 document.addEventListener('visibilitychange',fresh);setInterval(fresh,60000);
