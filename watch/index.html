@@ -83,6 +83,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 .lblr{display:flex;justify-content:space-between;align-items:end;margin:26px 0 8px}.lblr .lbl{margin:0}.lblr .link{padding:10px 0 0;font-size:15px}#offn{margin:6px 0 0}
 .tick{display:flex;align-items:center;gap:14px;min-height:48px;font-size:17px;border-top:1px solid var(--line2);cursor:pointer}.tick input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--acc)}.tick span{overflow-wrap:anywhere}
 .pt.sel{background:#e3c27c;z-index:1;width:14px;height:14px;top:6px;margin-left:-7px}.gl q{display:block;margin-top:4px;color:var(--ink);overflow-wrap:anywhere}
+.how{margin:14px 0;padding-left:22px}.how li{margin:6px 0}.how a{color:inherit}.pickf span{display:block;text-align:center;padding:12px;border-radius:6px;background:var(--acc);color:var(--acci);font-weight:600;cursor:pointer}.pickf input:focus-visible+span{outline:3px solid currentColor;outline-offset:2px}
 .rows li{padding:12px 0;border-top:1px solid var(--line2)}.rows select{margin-top:6px}.rows .chk{color:var(--err);font-weight:600}
 [hidden]{display:none!important}[aria-busy=true]{opacity:.6;pointer-events:none}
 </style></head><body>
@@ -140,7 +141,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <section id="match" aria-labelledby="matl" hidden><h1 class="vh" id="matl">Matches</h1><p class="sub">How closely your ratings line up with each friend.</p><ul></ul></section>
 <div id="home">
 <div class="find paper" style="margin-top:20px"><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="drop" aria-autocomplete="list" aria-label="Find or add a movie or show" placeholder="Find or add a movie or show" autocomplete="off"><div id="drop" role="listbox" aria-label="Matches" hidden></div></div>
-<p style="margin:10px 0 0"><button class="link" id="bulk">Have a list? Add it all at once</button></p>
+<p style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px 22px"><button class="link" id="bulk">Have a list? Add it all at once</button><button class="link" id="lb">Import from Letterboxd</button></p>
 <div class="lblr"><h2 class="lbl" id="whol">Whose list</h2><button class="link" id="cnt">Who counts</button></div><div id="folk" role="group" aria-labelledby="whol"></div>
 <p id="offn" class="sub" hidden><span></span> <button class="link" id="allin">Count everyone</button></p>
 <p id="pair" class="sub" hidden></p>
@@ -407,14 +408,14 @@ function parseLine(l){let t=l.trim().replace(/^(?:[-*•]\s+|\d{1,3}[.)]\s+)/,''
   else if(!o.kind&&(m=t.match(/\s*\((tv|tv show|show|series|movie|film)\)$/i))){o.kind=/movie|film/i.test(m[1])?'film':'tv';go=true}
   if(go)t=t.slice(0,m.index).trim()}
  return t?{...o,title:t}:null}
-let rows=[];
-const dB=$('#dBulk'),bHead=x=>`<div class="top"><div><h2>Add a list</h2><p class="sub">${x}</p></div><button type="button" data-x aria-label="Close">✕</button></div>`;
+let rows=[],imp=null;// imp holds a Letterboxd import while one is under way
+const dB=$('#dBulk'),bHead=x=>`<div class="top"><div><h2>${imp?'Import from Letterboxd':'Add a list'}</h2><p class="sub">${x}</p></div><button type="button" data-x aria-label="Close">✕</button></div>`;
 const same=(a,b)=>norm(a).replace(/[^\p{L}\p{N}]/gu,'')===norm(b).replace(/[^\p{L}\p{N}]/gu,''),listed=o=>o&&db.shows.find(s=>s.kind===o.kind&&s.tmdb_id===o.tmdb_id);
-function bulkPaste(msg=''){rows=[];dB.innerHTML=`<form>${bHead('One title per line. You can add a year, a rating or a status.')}<label>Your list<textarea id="bt" rows="9" placeholder="Severance 8.7&#10;Fargo (TV) - 9&#10;Dune (2021)&#10;Andor - want to watch">${esc(ls.get('list')||'')}</textarea></label><p class="err" role="alert">${esc(msg)}</p><button class="go">Find matches</button></form>`;if(!dB.open)dB.showModal()}
+function bulkPaste(msg=''){rows=[];imp=null;dB.innerHTML=`<form>${bHead('One title per line. You can add a year, a rating or a status.')}<label>Your list<textarea id="bt" rows="9" placeholder="Severance 8.7&#10;Fargo (TV) - 9&#10;Dune (2021)&#10;Andor - want to watch">${esc(ls.get('list')||'')}</textarea></label><p class="err" role="alert">${esc(msg)}</p><button class="go">Find matches</button></form>`;if(!dB.open)dB.showModal()}
 const rowNote=r=>{const o=r.found[r.pick],on=listed(o),mine=on&&ent(on.id);if(!o)return'';const w=[r.rating!=null?'rating '+fmt(r.rating):'',r.status?STAT[r.status].toLowerCase():''].filter(Boolean).join(', ');
  return(on?'Already on the list. ':'')+(w?(mine?'Keeping what you saved before.':'Will save: '+w+'.'):'')};
-function bulkCheck(){const n=rows.filter(r=>r.pick>=0).length,c=rows.filter(r=>r.check).length;
- dB.innerHTML=`<form>${bHead(c?`Check the ${c===1?'one':c} marked in red, then add them.`:'Look these over, then add them.')}<ul class="rows">${rows.map((r,i)=>`<li><label for="r${i}">${esc(r.title)}</label>${r.fail?'<span class="sub chk">Could not be added. Try again.</span>':r.check?`<span class="sub chk">${r.found.length?'Is this the right one?':r.error?'Search failed. Go back and try again.':'No match found. Check the spelling.'}</span>`:''}${r.found.length?`<select id="r${i}" data-r="${i}">${r.found.map((o,j)=>`<option value="${j}" ${j===r.pick?'selected':''}>${esc([o.title,KIND[o.kind],o.year].filter(Boolean).join(' · '))}</option>`).join('')}<option value="-1" ${r.pick<0?'selected':''}>Skip this one</option></select>`:''}<span class="sub" id="n${i}">${esc(rowNote(r))}</span></li>`).join('')}</ul><p class="err" role="status"></p><div class="row"><button class="go" id="bgo" ${n?'':'disabled'}>Add ${n}</button><button type="button" id="bback">Back to list</button></div></form>`}
+function bulkCheck(){const n=rows.filter(r=>r.pick>=0).length,c=rows.filter(r=>r.check||imp&&r.fail).length;
+ dB.innerHTML=`<form>${bHead(imp?(rows.some(r=>r.fail)?'These did not go through. Try them again.':c?`${n} matched and ready. ${c===1?'One needs':c+' need'} a look, or you can leave ${c===1?'it':'them'} out.`:`${n} matched and ready.`):c?`Check the ${c===1?'one':c} marked in red, then add them.`:'Look these over, then add them.')}<ul class="rows">${rows.map((r,i)=>imp&&!r.check&&!r.fail?'':`<li><label for="r${i}">${esc(r.title)}${imp&&r.year?' ('+r.year+')':''}</label>${r.fail?'<span class="sub chk">Could not be added. Try again.</span>':r.check?`<span class="sub chk">${r.found.length?imp?'Is it one of these?':'Is this the right one?':r.error?imp?'Search failed. Start over to try it again.':'Search failed. Go back and try again.':imp?'No match found, so this one is left out.':'No match found. Check the spelling.'}</span>`:''}${r.found.length?`<select id="r${i}" data-r="${i}">${r.found.map((o,j)=>`<option value="${j}" ${j===r.pick?'selected':''}>${esc([o.title,KIND[o.kind],o.year].filter(Boolean).join(' · '))}</option>`).join('')}<option value="-1" ${r.pick<0?'selected':''}>Skip this one</option></select>`:''}<span class="sub" id="n${i}">${esc(rowNote(r))}</span></li>`).join('')}</ul><p class="err" role="status"></p><div class="row"><button class="go" id="bgo" ${n?'':'disabled'}>Add ${n}</button><button type="button" id="bback">${imp?'Start over':'Back to list'}</button></div></form>`}
 async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length&&token){const k=i++;await fn(items[k])}}))}
 async function bulkFind(){const lines=$('#bt').value.split('\n').map(parseLine).filter(Boolean);ls.set('list',$('#bt').value);const er=$('#dBulk .err');
  if(!lines.length)return er.textContent='Paste at least one title.';if(lines.length>100)return er.textContent='That is '+lines.length+' titles. Paste up to 100 at a time.';
@@ -426,12 +427,38 @@ async function bulkFind(){const lines=$('#bt').value.split('\n').map(parseLine).
  if(!token||!dB.open)return;rows=lines;bulkCheck()}
 async function bulkAdd(){const todo=rows.filter(r=>r.pick>=0),btn=$('#bgo');let done=0,ok=0,miss=0;
  const seen=new Map();for(const r of todo){const o=r.found[r.pick],k=o.kind+o.tmdb_id;if(seen.has(k))r.twin=true;else seen.set(k,1),r.twin=false}
- await pool(todo.filter(r=>!r.twin),3,async r=>{r.fail=false;const o=r.found[r.pick];try{let id=listed(o)?.id;const had=id&&ent(id);
+ await pool(todo.filter(r=>!r.twin),3,async r=>{r.fail=false;const o=r.found[r.pick];try{let id=listed(o)?.id;const e0=id&&ent(id),had=imp?e0&&e0.rating!=null:e0;
    if(!id){const d=await lookup({kind:o.kind,id:o.tmdb_id});if(d.error)throw 1;if(d.warning)miss++;const t=d.title,a=await rpc('add_title',{token,kind:t.kind,tmdb_id:t.tmdb_id,title:t.title.slice(0,200),year:t.year,genres:t.genres,imdb:t.imdb,about:t.about,poster:t.poster});if(!a.id)throw 1;id=a.id;await tag(id,t)}
-   if(!had&&(r.rating!=null||r.status)){const e=await rpc('save_entry',{token,title:id,rating:r.rating,status:r.status||'finished',note:''});if(e.error)throw 1}ok++}catch{r.fail=true}
+   if(!had&&(r.rating!=null||r.status)){const e=await rpc('save_entry',{token,title:id,rating:r.rating,status:r.status||(e0&&e0.status!=='want'&&e0.status)||'finished',note:e0?.note||''});if(e.error)throw 1}ok++}catch{r.fail=true}
   btn.textContent=`Adding ${++done} of ${seen.size}…`});
  if(!token)return;await load().catch(()=>{});rows=rows.filter(r=>r.fail);
- if(rows.length&&dB.open)bulkCheck();else{ls.set('list',null);dB.close();say(ok+(ok===1?' title':' titles')+' done'+(miss?', but '+miss+' could not get an IMDb score':''))}}
+ if(rows.length&&dB.open)bulkCheck();else{if(!imp)ls.set('list',null);dB.close();say(ok+(ok===1?' title':' titles')+' done'+(miss?', but '+miss+' could not get an IMDb score':''))}}
+// Letterboxd: read the file people can export there, double the stars, then reuse the steps above.
+const LBMAX=250,half=v=>v===.5?'½ star':(Math.floor(v)+(v%1?'½':''))+(v===1?' star':' stars');
+function csv(x){const R=[[]];let v='',q=false;x=x.replace(/^\ufeff/,'');for(let i=0;i<x.length;i++){const c=x[i];if(q){if(c==='"'){if(x[i+1]==='"')v+='"',i++;else q=false}else v+=c}else if(c==='"')q=true;else if(c===','){R.at(-1).push(v);v=''}else if(c==='\n'){R.at(-1).push(v);v='';R.push([])}else if(c!=='\r')v+=c}R.at(-1).push(v);return R}
+// Pull ratings.csv out of the zip. Deleted and orphaned copies sit in subfolders, so the shortest path wins.
+async function unzip(buf){const d=new DataView(buf),B=new Uint8Array(buf);let e=B.length-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw 'bad';let p=d.getUint32(e+16,true),hit=null;
+ for(let n=d.getUint16(e+10,true);n--;){if(d.getUint32(p,true)!==0x02014b50)throw 'bad';const l=d.getUint16(p+28,true),name=new TextDecoder().decode(B.subarray(p+46,p+46+l));
+  if(/(^|\/)ratings\.csv$/i.test(name)&&!/__MACOSX|deleted|orphaned/i.test(name)&&(!hit||name.length<hit.name.length))hit={name,how:d.getUint16(p+10,true),size:d.getUint32(p+20,true),at:d.getUint32(p+42,true)};p+=46+l+d.getUint16(p+30,true)+d.getUint16(p+32,true)}
+ if(!hit)throw 'none';const a=hit.at+30+d.getUint16(hit.at+26,true)+d.getUint16(hit.at+28,true),raw=B.subarray(a,a+hit.size);if(!hit.how)return new TextDecoder().decode(raw);if(hit.how!==8)throw 'old';
+ let z;try{z=new DecompressionStream('deflate-raw')}catch{throw 'old'}return new Response(new Blob([raw]).stream().pipeThrough(z)).text()}
+function lbOpen(msg=''){rows=[];imp={};dB.innerHTML=`<form>${bHead('Bring in the ratings you already have.')}<ol class="how"><li>Sign in at <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">letterboxd.com</a>, then open Settings, then Data.</li><li>Choose Export your data. You will get a zip file.</li><li>Choose that file here.</li></ol><label class="pickf"><input id="lf" type="file" class="vh" accept=".zip,.csv,application/zip,text/csv"><span>Choose file</span></label><p class="err" role="alert">${esc(msg)}</p><p class="sub">Stars are doubled, so 4½ stars becomes 9.0. Anything you have already rated here stays as it is.</p></form>`;if(!dB.open)dB.showModal()}
+const near=(L,r)=>{const T=L.filter(o=>same(o.title,r.title)),pick=k=>{const X=T.filter(k);return X.length===1?X[0]:null};return pick(o=>o.kind==='film'&&o.year===r.year)||(!T.some(o=>o.kind==='film'&&o.year===r.year)&&(pick(o=>o.kind==='tv'&&o.year===r.year)||pick(o=>o.kind==='film'&&Math.abs(o.year-r.year)===1)))||null};
+async function lbRead(file){const no=m=>lbOpen(m);let x;if(file.size>5e7)return no('That file is too big to be a Letterboxd export.');
+ try{const buf=await file.arrayBuffer(),z=buf.byteLength>3&&new DataView(buf).getUint32(0,true)===0x04034b50;x=z?await unzip(buf):new TextDecoder().decode(buf)}catch(e){return no(e==='none'?'That zip has no ratings.csv in it. Choose the one Letterboxd gave you.':e==='old'?'This browser cannot open zip files. Unzip it first, then choose ratings.csv.':'That file could not be read. Try exporting it again.')}
+ if(!dB.open||!imp)return;const R=csv(x),h=R.shift().map(c=>c.trim().toLowerCase()),[N,Y,V]=['name','year','rating'].map(k=>h.indexOf(k));if(N<0||V<0)return no('That does not look like Letterboxd ratings. Choose the zip file, or ratings.csv from inside it.');
+ const M=new Map();for(const r of R){const v=+r[V],title=(r[N]||'').trim(),year=+r[Y]||null;if(title&&v>=.5&&v<=5)M.set(title+'|'+year,{title,year,stars:v,rating:r1(v*2),status:null,found:[],pick:-1})}
+ const all=[...M.values()];if(!all.length)return no('There are no ratings in that file.');for(const r of all)r.s=near(db.shows,r);
+ const done=all.filter(r=>r.s&&ent(r.s.id)?.rating!=null).length,todo=all.filter(r=>!(r.s&&ent(r.s.id)?.rating!=null)),on=todo.filter(r=>r.s),far=todo.filter(r=>!r.s).sort((a,b)=>b.stars-a.stars);if(!todo.length)return no(all.length===1?'You have already rated that one here.':`You have already rated all ${all.length} of those here.`);
+ imp={on,far};const O=on.length?[[9,`Only titles already on our list (${on.length})`]]:[];let was=0;for(const k of[5,4.5,4,3.5,3,.5]){const n=far.filter(r=>r.stars>=k).length;if(n>was)O.push([k,(k===.5||n===far.length?'Everything':half(k)+(k<5?' and up':''))+(on.length&&k>.5&&n<far.length?', plus those':'')+` (${on.length+n})`]);was=n;if(n===far.length)break}
+ dB.innerHTML=`<form>${bHead(`Found ${all.length} rating${all.length===1?'':'s'}.${done?` You have already rated ${done} of them here, and ${done===1?'that stays':'those stay'} as ${done===1?'it is':'they are'}.`:''}`)}<label>What to bring in<select id="lw">${O.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><p class="sub" id="ln" role="status"></p><p class="err" role="alert"></p><button class="go">Find matches</button></form>`;lbNote()}
+const lbPick=()=>imp.far.filter(r=>r.stars>=+$('#lw').value);
+function lbNote(){const n=lbPick().length;$('#ln').textContent=!n?'Nothing new gets added to the group list.':(n===1?'One title gets':`${Math.min(n,LBMAX)} titles get`)+' added to the group list for everyone.'+(n>LBMAX?` That is your ${LBMAX} highest rated. Import again tomorrow for more.`:'')+(n>40?' This can take a few minutes, so keep this page open.':'')}
+async function lbFind(){const I=imp,far=lbPick().slice(0,LBMAX),L=[...I.on,...far],btn=$('#dBulk .go');let done=0;$('#lw').disabled=true;
+ for(const r of I.on){r.found=[r.s];r.pick=0;r.check=false}
+ await pool(far,4,async r=>{if(imp!==I||!dB.open)return;r.found=[];r.pick=-1;r.check=true;r.error=false;for(let k=0;k<2;k++)try{const d=await lookup({q:r.title});if(d.error)throw 1;r.error=false;r.found=d.results;const o=near(d.results,r);if(o){r.pick=d.results.indexOf(o);r.check=false}break}catch{r.error=true}
+  btn.textContent=`Looking up ${++done} of ${far.length}…`});
+ if(!token||!dB.open||imp!==I)return;rows=L;bulkCheck()}
 // Fill in IMDb scores and genres that could not be fetched when a title was added.
 $('#fixgo').onclick=async()=>{if(fixing)return;fixing=true;const b=$('#fixgo'),len=db.shows.some(noLen),L=db.shows.filter(len?noLen:s=>s.imdb==null);let done=0,got=0,stop='',key=false;b.disabled=true;b.textContent='Starting…';
  try{await pool(L,3,async s=>{if(stop)return;try{const d=await lookup({kind:s.kind,id:s.tmdb_id}),t=d.title;let ok=false;
@@ -443,10 +470,11 @@ $('#fixgo').onclick=async()=>{if(fixing)return;fixing=true;const b=$('#fixgo'),l
  finally{fixing=false;b.disabled=false;b.textContent='Look them up'}
  if(key)stop='OMDb is not accepting the key. Check OMDB_KEY in Supabase.';
  if(!token)return;await load().catch(()=>{});say((got||!stop?got+(got===1?' title':' titles')+' updated. ':'')+(stop||(got<L.length?len?'Tap again to retry the rest.':'IMDb has no score for the rest.':'')))};
-$('#bulk').onclick=()=>bulkPaste();
-dB.addEventListener('submit',async e=>{e.preventDefault();if(dB.getAttribute('aria-busy'))return;dB.setAttribute('aria-busy','true');try{await($('#bt')?bulkFind():bulkAdd())}finally{dB.removeAttribute('aria-busy')}});
+$('#bulk').onclick=()=>bulkPaste();$('#lb').onclick=()=>lbOpen();
+dB.addEventListener('change',e=>{if(e.target.id==='lf'&&e.target.files[0])lbRead(e.target.files[0]);if(e.target.id==='lw')lbNote()});
+dB.addEventListener('submit',async e=>{e.preventDefault();if(dB.getAttribute('aria-busy'))return;dB.setAttribute('aria-busy','true');try{await($('#bt')?bulkFind():$('#lw')?lbFind():$('#bgo')?bulkAdd():0)}finally{dB.removeAttribute('aria-busy')}});
 dB.addEventListener('change',e=>{const i=e.target.dataset.r;if(i==null)return;rows[i].pick=+e.target.value;$('#n'+i).textContent=rowNote(rows[i]);const n=rows.filter(r=>r.pick>=0).length;$('#bgo').textContent='Add '+n;$('#bgo').disabled=!n});
-dB.addEventListener('click',e=>{if(e.target.id==='bback')bulkPaste()});
+dB.addEventListener('click',e=>{if(e.target.id==='bback')imp?lbOpen():bulkPaste()});
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openShow(b.dataset.open)});
 $('#gen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;if(g)f.g=f.g.includes(g)?f.g.filter(x=>x!==g):[...f.g,g];else f.all=!f.all;keep();render();(g&&$(`[data-g="${g}"]`)||$('#gen button')).focus()});
 // Leave people out of the group score, on this device only.
