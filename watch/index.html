@@ -62,8 +62,8 @@ ul{list-style:none;margin:0;padding:0}
 .nwt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px;margin-bottom:10px}.nwt p{margin:0}.own{display:flex;align-items:center;gap:9px;min-height:44px;font-size:15px;font-weight:400;cursor:pointer}.own input{width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:var(--acc)}
 #best ol{list-style:none;padding:0;margin:12px 0 0}#best li button{display:grid;grid-template-columns:42px 38px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;border-top:1px solid var(--line2);border-radius:0;padding:9px 0;text-align:left;font-weight:400}#best li i{font:26px/1 var(--disp);font-style:normal;color:var(--dim)}#best li b{overflow-wrap:anywhere}#best li strong{font:400 34px/1 var(--disp)}#best .poster{width:38px;cursor:inherit;box-shadow:none}#best .poster>b,#best .poster span{display:none}#bs{margin:0}#bm{margin:16px 0 0}#bn,#bg{width:auto;margin:0}.bf{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#bg{max-width:100%}#bk{gap:7px}#bk button{padding:8px clamp(6px,2.6vw,14px)}#best .nwt{gap:8px 16px}
 @media(max-width:360px){#nav button{font-size:15px}}
-#sv{width:auto;max-width:100%;margin:0;padding-top:6px;padding-bottom:6px;font-size:15px}#sv[hidden]{display:none}#wt:empty{display:none}#wt b{font-weight:600;color:var(--ink)}#wt a{color:inherit}
-#gbtn::after{content:"";display:inline-block;width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 3px 10px}#gbtn[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-1px}#gbtn{padding:6px 14px;font-size:15px;text-align:left}#gen{margin-top:10px}
+#sv{padding:6px 14px;font-size:15px;max-width:100%;text-align:left}#sv[hidden]{display:none}#wt:empty{display:none}#wt b{font-weight:600;color:var(--ink)}#wt a{color:inherit}
+#gbtn::after,#sv::after{content:"";display:inline-block;width:7px;height:7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 3px 10px}#gbtn[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-1px}#gbtn{padding:6px 14px;font-size:15px;text-align:left}#gen{margin-top:10px}
 .rk{position:absolute;left:0;top:0;min-width:34px;padding:5px 8px 3px;background:#1b1c1ee6;color:#f0ede6;font:400 24px/1 var(--disp);text-align:center;border-bottom-right-radius:6px}.eps .rk{font-size:17px;min-width:24px;padding:4px 5px 2px}.poster:has(.rk) span{left:auto}.poster:has(.rk) span i{display:none}
 .eph h3{margin:0;font-size:16px}
 .none{grid-column:1/-1;padding:40px 0;text-align:center}
@@ -152,7 +152,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <div class="head"><div id="kind" role="group" aria-label="Movies, TV or episodes"></div><div id="len" class="chips" role="group" aria-label="Type of show" hidden></div>
 <label>Show me<select id="st"><option value="">Everything</option><option value="new">Not seen by you</option><option value="want">Want to watch</option><option value="watching">Watching</option><option value="finished">Finished</option><option value="dropped">Didn't finish</option></select></label>
 <label>Sort by<select id="sort"></select></label></div>
-<div class="chips" id="gbar"><button id="gbtn" aria-controls="gen"></button><button class="link" data-clear>Clear genres</button><select id="sv" aria-label="Streaming service" hidden></select></div>
+<div class="chips" id="gbar"><button id="gbtn" aria-controls="gen"></button><button class="link" data-clear>Clear genres</button><button id="sv" aria-haspopup="dialog" hidden></button></div>
 <div class="chips" id="gen" role="group" aria-label="Filter by genre" hidden></div>
 <p id="count" aria-live="polite"></p>
 <p id="epadd" hidden><button data-epadd>Add an episode</button></p>
@@ -161,7 +161,7 @@ dialog h2{margin:0;font:400 46px/.95 var(--disp);letter-spacing:.015em}dialog p{
 <div class="key"><span>Scores run from 1 to 10</span><span><i class="pt me"></i>You</span><span id="ksel" hidden><i class="pt sel"></i><span></span></span><span><i class="pt"></i>Friends</span><span><i class="imdb"></i>IMDb</span></div>
 <p class="note">Movie and TV details and posters come from <a href="https://www.themoviedb.org" style="color:inherit">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. IMDb scores come from OMDb and are saved when a title is added. Streaming information comes from <a href="https://www.justwatch.com" style="color:inherit">JustWatch</a> and is for the US.</p>
 </div></main>
-<dialog id="dShow" aria-label="Rate this show"></dialog><dialog id="dEp" aria-label="Rate an episode"></dialog><dialog id="dCnt" aria-label="Who counts"></dialog><dialog id="dBulk" aria-label="Add a list"></dialog><dialog id="dWho" aria-label="Your account"></dialog>
+<dialog id="dShow" aria-label="Rate this show"></dialog><dialog id="dEp" aria-label="Rate an episode"></dialog><dialog id="dSvc" aria-label="Your services"></dialog><dialog id="dCnt" aria-label="Who counts"></dialog><dialog id="dBulk" aria-label="Add a list"></dialog><dialog id="dWho" aria-label="Your account"></dialog>
 <div id="toast" role="status" hidden><span></span></div>
 <script>{
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -173,6 +173,7 @@ const API='https://hqwqzlxlmothdetigqqa.supabase.co',PUB='sb_publishable_9uw9fd5
 const mem={},ls={get(k){try{return localStorage.getItem('popcornmags-'+k)}catch{return mem[k]??null}},set(k,v){mem[k]=v;try{v==null?localStorage.removeItem('popcornmags-'+k):localStorage.setItem('popcornmags-'+k,v)}catch{}}};
 let token=ls.get('session'),db={shows:[],people:[],entries:{}},me=null,f={kind:'',st:'',sort:'top',g:[],all:false,off:[],len:''},cur=null,draft=null,timer;
 try{Object.assign(f,JSON.parse(ls.get('filters')||'{}'))}catch{}
+if(!Array.isArray(f.sv))f.sv=f.sv?[f.sv]:[];// older visits saved one service as text
 // How many people are behind a group score.
 const cnt=x=>x.rs.length?` <span title="${x.rs.length===1?'1 rating':x.rs.length+' ratings'}">(${x.rs.length})</span>`:'';
 const epc=x=>'S'+x.season+' E'+x.episode;
@@ -283,12 +284,11 @@ function render(){
  $('#hs').textContent=!best?(who&&!mine?P.name+' has not rated anything here':ep?'Open a show and add an episode':'Search below to get started'):[ep?best.s.show.title+' '+epc(best.s):'',who?fmt(score(best))+' from '+(mine?'you':P.name):fmt(best.x.avg)+' from '+best.x.rs.length+' of you',who&&best.x.rs.length>1?'group average '+fmt(best.x.avg):'',best.s.imdb!=null?'IMDb has it at '+fmt(best.s.imdb):''].filter(Boolean).join(' · ');
 
  $('#gen').innerHTML=have.map(g=>`<button data-g="${esc(g)}" aria-pressed="${f.g.includes(g)}">${esc(g)}</button>`).join('')+(f.g.length>1?`<button data-all aria-pressed="${f.all}">Must match all</button>`:'');
- // Services on titles in view, most common first. Hidden until there is something to choose.
- const sv=new Map();for(const x of src.filter(isK))for(const n of svc(x))sv.set(n,(sv.get(n)||0)+1);const SV=[...sv].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),on=sv.has(f.sv)?f.sv:'',left=db.shows.filter(s=>s.watch===null).length,few=SV.filter(x=>!MAIN.includes(x[0])),op=L=>L.map(([n,c])=>`<option value="${esc(n)}" ${n===on?'selected':''}>${esc(n)} (${c})</option>`).join('');
- $('#sv').hidden=!SV.length;$('#sv').innerHTML='<option value="">Any service</option>'+op(SV.filter(x=>MAIN.includes(x[0])))+(few.length?`<optgroup label="Other services">${op(few)}</optgroup>`:'')+(left?`<option disabled>${left} still to check</option>`:'');
- $('#gbtn').hidden=!have.length;$('#gbar').hidden=!have.length&&!SV.length;$('#gen').hidden=!f.go||!have.length;$('#gbtn').setAttribute('aria-expanded',!!f.go);$('#gbtn').textContent=!f.go&&f.g.length?'Genres: '+f.g.join(f.all&&f.g.length>1?' + ':', '):'Genres';$('#gbar [data-clear]').hidden=!f.g.length;
+ // The services someone has. A title shows if it is on any of them. Hidden until the first lookups are in.
+ const anyS=db.shows.some(x=>svc(x).length),on=anyS?f.sv:[];$('#sv').hidden=!anyS;$('#sv').textContent=!on.length?'Any service':on.length<3?on.join(', '):on.length+' services';$('#sv').setAttribute('aria-label',on.length?'Streaming services: '+on.join(', '):'Streaming services, any');
+ $('#gbtn').hidden=!have.length;$('#gbar').hidden=!have.length&&!anyS;$('#gen').hidden=!f.go||!have.length;$('#gbtn').setAttribute('aria-expanded',!!f.go);$('#gbtn').textContent=!f.go&&f.g.length?'Genres: '+f.g.join(f.all&&f.g.length>1?' + ':', '):'Genres';$('#gbar [data-clear]').hidden=!f.g.length;
  let L=src.map(s=>({s,x:stats(s)})).filter(({s})=>{const e=ent(s.id,who&&f.st!=='new'?who:me);
-  return isK(s)&&(!f.g.length||f.g[f.all?'every':'some'](g=>s.genres.includes(g)))&&(!on||svc(s).includes(on))&&(ep||inSt(e,f.st))});
+  return isK(s)&&(!f.g.length||f.g[f.all?'every':'some'](g=>s.genres.includes(g)))&&(!on.length||svc(s).some(n=>on.includes(n)))&&(ep||inSt(e,f.st))});
  // Compare with a friend: only offered while looking at their list.
  const duo=who&&!mine,vs=o=>{const a=ent(o.s.id,who)?.rating,b=ent(o.s.id)?.rating;return a==null||b==null?null:r1(a-b)},so=$('#sort');
  const by=f.sort==='vs'&&!duo||f.sort==='gap'&&ep?'top':f.sort,O=[['top','Top rated'],duo&&['vs','Gap with you'],['div','Most divisive'],!ep&&['gap','Biggest gap from IMDb'],['new','Newest added'],['az','Title A–Z']].filter(Boolean),ok=O.map(o=>o[0])+'';
@@ -545,7 +545,13 @@ $('#match').addEventListener('click',e=>{const i=e.target.closest('[data-more]')
 $('#bk').addEventListener('click',e=>{const k=e.target.closest('[data-tk]')?.dataset.tk;if(!k)return;f.tk=k;keep();render();$(`[data-tk="${k}"]`).focus()});
 $('#bn').onchange=e=>{f.tn=+e.target.value;keep();render()};
 $('#bg').onchange=e=>{f.tg=e.target.value;keep();render()};
-$('#sv').onchange=e=>{f.sv=e.target.value;keep();render()};
+$('#sv').onclick=()=>{const M=new Map(f.sv.map(n=>[n,0]));for(const s of db.shows)for(const n of svc(s))M.set(n,(M.get(n)||0)+1);
+ const A=[...M].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),box=L=>L.map(([n,c])=>`<label class="tick"><input type="checkbox" value="${esc(n)}" ${f.sv.includes(n)?'checked':''}><span>${esc(n)} <small class="sub">${c}</small></span></label>`).join(''),few=A.filter(x=>!MAIN.includes(x[0])),left=db.shows.filter(s=>s.watch===null).length;
+ $('#dSvc').innerHTML=`<form><div class="top"><div><h2>Your services</h2><p class="sub">Check the ones you have to see only what is on them. This device remembers.</p></div><button type="button" data-x aria-label="Close">✕</button></div><div>${box(A.filter(x=>MAIN.includes(x[0])))}</div>${few.length?`<details class="how" ${few.some(x=>f.sv.includes(x[0]))?'open':''}><summary>Other services (${few.length})</summary><div>${box(few)}</div></details>`:''}${left?`<p class="sub">${left} ${left===1?'title is':'titles are'} still being checked.</p>`:''}<div class="row"><button class="go"></button><button type="button" id="svx">Clear all</button></div></form>`;svBtn();$('#dSvc').showModal()};
+const svBtn=()=>{$('#dSvc .go').textContent='Show '+$('#count').textContent;$('#svx').disabled=!f.sv.length};
+$('#dSvc').addEventListener('change',e=>{const n=e.target.value;f.sv=e.target.checked?[...f.sv,n]:f.sv.filter(x=>x!==n);keep();render();svBtn()});
+$('#dSvc').addEventListener('click',e=>{if(e.target.id!=='svx')return;f.sv=[];for(const c of $('#dSvc').querySelectorAll('input'))c.checked=false;keep();render();svBtn()});
+$('#dSvc').addEventListener('submit',e=>{e.preventDefault();$('#dSvc').close()});
 $('#own').onchange=e=>{f.own=e.target.checked;keep();render()};
 $('#gbtn').onclick=()=>{f.go=!f.go;keep();render()};
 $('#gbar').addEventListener('click',e=>{if(e.target.closest('[data-clear]')){f.g=[];keep();render();$('#gbtn').focus()}});
